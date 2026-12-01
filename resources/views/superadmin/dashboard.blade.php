@@ -42,7 +42,7 @@
     </div>
 
     <!-- সিস্টেম মেট্রিক্স গ্রিড (৭টি কার্ড) -->
-    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3.5">
+    <div class="grid grid-cols-2 md:grid-cols-4 2xl:grid-cols-7 gap-3.5">
         <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
             <span class="text-[11px] font-bold text-slate-500 uppercase">{{ __('Total Stores') }}</span>
             <h3 class="text-2xl font-black text-slate-900 mt-1">{{ $totalBusinesses }}</h3>

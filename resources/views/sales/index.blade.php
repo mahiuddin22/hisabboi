@@ -71,13 +71,13 @@
                     <button type="submit" class="text-emerald-700 font-bold hover:underline ml-1">{{ __('Apply') }}</button>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap items-center gap-3">
                     @if(isset($totalSalesAmount))
-                        <span class="text-xs font-bold text-slate-700 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-xl">
+                        <span class="text-xs font-bold text-slate-700 bg-emerald-50 text-emerald-800 border border-emerald-200 px-3 py-1 rounded-xl whitespace-nowrap">
                             {{ __('Total Filtered Sales') }}: ৳ {{ number_format($totalSalesAmount, 2) }}
                         </span>
                     @endif
-                    <a href="{{ route('pos.index') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5">
+                    <a href="{{ route('pos.index') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0">
                         <i class="fa-solid fa-cash-register"></i>{{ __('New Bill (POS)') }}
                     </a>
                 </div>

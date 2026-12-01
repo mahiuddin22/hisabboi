@@ -36,24 +36,24 @@
     </div>
 
     <!-- সার্চ, ফিল্টার ও CSV ইমপোর্ট -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <form method="GET" action="{{ route('halakhata.ledger') }}" class="flex flex-wrap items-center gap-2 flex-1">
-            <input type="text" name="search" value="{{ request('search') }}" placeholder="গ্রাহকের নাম, ফোন বা ইমেইল..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs w-full sm:w-56">
-            <select name="status" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
+            <input type="text" name="search" value="{{ request('search') }}" placeholder="গ্রাহকের নাম, ফোন বা ইমেইল..." class="rounded-xl border border-slate-200 px-3 py-2 text-xs w-full sm:w-52">
+            <select name="status" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
                 <option value="all" {{ $filter === 'all' ? 'selected' : '' }}>সকল গ্রাহক</option>
                 <option value="due" {{ $filter === 'due' ? 'selected' : '' }}>বাকি আছে</option>
                 <option value="partial" {{ $filter === 'partial' ? 'selected' : '' }}>আংশিক পরিশোধ</option>
                 <option value="paid" {{ $filter === 'paid' ? 'selected' : '' }}>সম্পূর্ণ পরিশোধ</option>
             </select>
-            <select name="event_id" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
+            <select name="event_id" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
                 <option value="">সব ইভেন্ট</option>
                 @foreach($events as $ev)
                     <option value="{{ $ev->id }}" {{ request('event_id') == $ev->id ? 'selected' : '' }}>{{ $ev->name }}</option>
                 @endforeach
             </select>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">ফিল্টার</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold whitespace-nowrap">ফিল্টার</button>
         </form>
-        <button @click="importModal = true" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center gap-2 shrink-0">
+        <button @click="importModal = true" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold flex items-center justify-center gap-2 whitespace-nowrap shrink-0 self-start xl:self-auto">
             <i class="fa-solid fa-file-csv"></i> বাল্ক CSV ইমপোর্ট
         </button>
     </div>

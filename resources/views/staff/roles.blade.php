@@ -73,16 +73,16 @@
                         <p class="text-xs text-slate-500 mt-0.5">{{ $role->description ?? 'এই রোলের জন্য অনুমতিসমূহ নির্ধারণ করুন।' }}</p>
                     </div>
 
-                    <div class="flex items-center flex-wrap gap-2">
-                        <button type="button" @click="selectAll('{{ $role->slug }}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5">
+                    <div class="flex items-center flex-wrap gap-2 shrink-0">
+                        <button type="button" @click="selectAll('{{ $role->slug }}')" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fa-solid fa-check-double text-emerald-600"></i>
                             <span>{{ __('Select All') }}</span>
                         </button>
-                        <button type="button" @click="clearAll('{{ $role->slug }}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5">
+                        <button type="button" @click="clearAll('{{ $role->slug }}')" class="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fa-solid fa-xmark"></i>
                             <span>{{ __('Clear All') }}</span>
                         </button>
-                        <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5">
+                        <button type="submit" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5 whitespace-nowrap">
                             <i class="fa-solid fa-floppy-disk"></i>
                             <span>{{ __('Save Role Permissions') }}</span>
                         </button>

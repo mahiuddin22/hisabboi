@@ -4,13 +4,13 @@
 @section('header_title', __('POS & Quick Billing Counter'))
 
 @section('content')
-<div x-data="posApp()" class="grid grid-cols-1 lg:grid-cols-12 gap-6 h-[calc(100vh-8.5rem)]">
+<div x-data="posApp()" class="grid grid-cols-1 lg:grid-cols-12 gap-4 xl:gap-6 lg:h-[calc(100vh-7.5rem)] lg:min-h-[540px]">
 
     <!-- বাম পাশ (Left: Product Catalog & Search) - ৭ কলাম -->
-    <div class="lg:col-span-7 flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden h-full">
+    <div class="lg:col-span-7 flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden min-h-[400px] lg:h-full">
         
         <!-- সার্চ ও বারকোড স্ক্যান হেডার -->
-        <div class="p-4 border-b border-gray-100 bg-gray-50/50 space-y-3 shrink-0">
+        <div class="p-3 sm:p-4 border-b border-gray-100 bg-gray-50/50 space-y-2.5 shrink-0">
             <div class="flex items-center gap-2">
                 <div class="relative flex-1">
                     <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
@@ -56,7 +56,7 @@
                 </div>
             </template>
 
-            <div x-show="!loading" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+            <div x-show="!loading" class="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-4 gap-3">
                 <template x-for="p in filteredProducts" :key="p.id">
                     <div @click="addToCart(p)" 
                          class="group p-3 bg-white border border-gray-200 hover:border-emerald-500 rounded-xl cursor-pointer hover:shadow-md transition-all flex flex-col justify-between relative overflow-hidden">
@@ -89,10 +89,10 @@
     </div>
 
     <!-- ডান পাশ (Right: Active Cart & Billing) - ৫ কলাম -->
-    <div class="lg:col-span-5 flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden h-full">
+    <div class="lg:col-span-5 flex flex-col bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden min-h-[460px] lg:h-full">
         
         <!-- কার্ট হেডার ও কাস্টমার সিলেক্ট -->
-        <div class="p-4 border-b border-gray-100 bg-gray-50/50 space-y-2 shrink-0">
+        <div class="p-3 sm:p-3.5 border-b border-gray-100 bg-gray-50/50 space-y-2 shrink-0">
             <div class="flex items-center justify-between">
                 <h3 class="font-bold text-gray-800 text-sm flex items-center gap-2">
                     <i class="fa-solid fa-cart-shopping text-emerald-600"></i>
@@ -161,9 +161,9 @@
         </div>
 
         <!-- কার্ট বিলিং ও পেমেন্ট ফুটার (Footer Calculations) -->
-        <div class="p-4 border-t border-gray-200 bg-gray-50/80 space-y-3 shrink-0 text-xs">
+        <div class="p-3 sm:p-3.5 border-t border-gray-200 bg-gray-50/80 space-y-2.5 shrink-0 text-xs">
             
-            <div class="space-y-1.5 font-medium">
+            <div class="space-y-1 font-medium">
                 <div class="flex justify-between text-gray-600">
                     <span>{{ __('Subtotal:') }}</span>
                     <span class="font-bold text-gray-900">৳ <span x-text="subtotal().toFixed(2)"></span></span>

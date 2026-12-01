@@ -6,9 +6,9 @@
 @section('content')
 <div class="space-y-6">
     <!-- ফিল্টার ও এক্সপোর্ট -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
+    <div class="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-xs flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4 no-print">
         <form method="GET" action="{{ route('halakhata.reports') }}" class="flex flex-wrap items-center gap-2">
-            <select name="event_id" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
+            <select name="event_id" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
                 <option value="">সব ইভেন্ট</option>
                 @foreach($events as $ev)
                     <option value="{{ $ev->id }}" {{ request('event_id') == $ev->id ? 'selected' : '' }}>{{ $ev->name }}</option>
@@ -16,7 +16,7 @@
             </select>
             <input type="date" name="from_date" value="{{ request('from_date') }}" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
             <input type="date" name="to_date" value="{{ request('to_date') }}" class="rounded-xl border border-slate-200 px-3 py-2 text-xs">
-            <select name="payment_method" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold">
+            <select name="payment_method" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold bg-white">
                 <option value="">সব মাধ্যম</option>
                 <option value="cash" {{ request('payment_method') === 'cash' ? 'selected' : '' }}>Cash</option>
                 <option value="bkash" {{ request('payment_method') === 'bkash' ? 'selected' : '' }}>bKash</option>
@@ -24,15 +24,15 @@
                 <option value="rocket" {{ request('payment_method') === 'rocket' ? 'selected' : '' }}>Rocket</option>
                 <option value="bank" {{ request('payment_method') === 'bank' ? 'selected' : '' }}>Bank</option>
             </select>
-            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">রিপোর্ট দেখুন</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold whitespace-nowrap">রিপোর্ট দেখুন</button>
         </form>
 
-        <div class="flex items-center gap-2">
-            <a href="{{ route('halakhata.reports.export', request()->query()) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                <i class="fa-solid fa-file-csv mr-1"></i> CSV / Excel এক্সপোর্ট
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <a href="{{ route('halakhata.reports.export', request()->query()) }}" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-file-csv"></i> CSV / Excel এক্সপোর্ট
             </a>
-            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold">
-                <i class="fa-solid fa-print mr-1"></i> প্রিন্ট / PDF
+            <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> প্রিন্ট / PDF
             </button>
         </div>
     </div>

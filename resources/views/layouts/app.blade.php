@@ -448,17 +448,17 @@
         <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
             
             <!-- টপবার (Modern Header with Language & Section Theme Customizer) -->
-            <header class="app-header h-18 border-b flex items-center justify-between px-4 md:px-8 shrink-0 no-print shadow-xs z-30">
-                <div class="flex items-center space-x-3">
-                    <button @click="sidebarOpen = true" class="md:hidden p-2 rounded-xl hover:bg-slate-100/50 transition-colors">
+            <header class="app-header h-18 border-b flex items-center justify-between gap-3 px-4 md:px-6 2xl:px-8 shrink-0 no-print shadow-xs z-30">
+                <div class="flex items-center space-x-3 min-w-0 flex-1">
+                    <button @click="sidebarOpen = true" class="md:hidden p-2 rounded-xl hover:bg-slate-100/50 transition-colors shrink-0">
                         <i class="fa-solid fa-bars text-xl"></i>
                     </button>
-                    <div>
-                        <h2 class="text-base md:text-xl font-bold leading-tight">
+                    <div class="min-w-0">
+                        <h2 class="text-base md:text-xl font-bold leading-tight truncate">
                             @yield('header_title', __('menu.dashboard'))
                         </h2>
                         @if(auth()->user()->business)
-                            <span class="text-xs opacity-70 hidden sm:inline">
+                            <span class="text-xs opacity-70 hidden sm:block truncate">
                                 {{ auth()->user()->business->name }} &bull; {{ auth()->user()->business->phone }}
                             </span>
                         @endif
@@ -466,7 +466,7 @@
                 </div>
 
                 <!-- ডান পাশের কন্ট্রোলস (Plan Badge, Theme Customizer, Language, POS) -->
-                <div class="flex items-center space-x-2 sm:space-x-3">
+                <div class="flex items-center space-x-2 sm:space-x-2.5 shrink-0">
                     
                     <!-- কারেন্ট প্ল্যান স্ট্যাটাস ব্যাজ -->
                     @if(auth()->user()->business)
@@ -475,7 +475,7 @@
                             $daysLeft = $curSub ? max(0, (int) now()->diffInDays($curSub->ends_at, false)) : 0;
                         @endphp
                         <a href="{{ route('subscription.index') }}" title="প্যাকেজ বিশদ" 
-                           class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border {{ $daysLeft <= 5 ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200' }}">
+                           class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all border whitespace-nowrap shrink-0 {{ $daysLeft <= 5 ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200' }}">
                             <i class="fa-solid fa-crown {{ $daysLeft <= 5 ? 'text-amber-500' : 'text-emerald-600' }}"></i>
                             <span>{{ $curSub->plan->name ?? 'প্ল্যান' }}</span>
                             <span class="text-[10px] px-1.5 py-0.5 rounded-full {{ $daysLeft <= 5 ? 'bg-amber-200 text-amber-900' : 'bg-emerald-200 text-emerald-900' }}">
@@ -485,13 +485,13 @@
                     @endif
 
                     <!-- বাংলা টু ইংলিশ পরিবর্তন বাটন (Language Switcher) -->
-                    <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs font-bold">
+                    <div class="inline-flex rounded-xl bg-slate-100 p-0.5 border border-slate-200 text-xs font-bold shrink-0">
                         <a href="{{ route('language.switch', 'bn') }}" 
-                           class="px-2.5 py-1 rounded-lg transition-all {{ app()->getLocale() === 'bn' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
+                           class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap {{ app()->getLocale() === 'bn' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
                             🇧🇩 বাংলা
                         </a>
                         <a href="{{ route('language.switch', 'en') }}" 
-                           class="px-2.5 py-1 rounded-lg transition-all {{ app()->getLocale() === 'en' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
+                           class="px-2.5 py-1 rounded-lg transition-all whitespace-nowrap {{ app()->getLocale() === 'en' ? 'bg-white text-emerald-700 shadow-xs' : 'text-slate-500 hover:text-slate-900' }}">
                             🇬🇧 EN
                         </a>
                     </div>
@@ -499,9 +499,9 @@
                     <!-- হেল্পলাইন ও কাস্টমার সাপোর্ট বাটন -->
                     @if(isset($systemHelpline) && ($systemHelpline['is_active'] ?? true))
                         <button @click="helplineModalOpen = true" title="{{ __('Helpline & Support') }}" 
-                                class="h-9 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 transition-colors shadow-xs text-xs font-bold">
+                                class="h-9 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 flex items-center gap-1.5 transition-colors shadow-xs text-xs font-bold whitespace-nowrap shrink-0">
                             <i class="fa-solid fa-headset text-emerald-600 text-sm"></i>
-                            <span class="hidden md:inline">{{ __('Helpline') }}</span>
+                            <span class="hidden xl:inline">{{ __('Helpline') }}</span>
                         </button>
                     @endif
 
@@ -567,7 +567,7 @@
                     <!-- কুইক পিওএস বাটন -->
                     @if(!auth()->user()->isSuperAdmin())
                         <a href="{{ route('pos.index') }}" 
-                           class="inline-flex items-center gap-2 bg-theme-main hover:bg-theme-dark text-white px-3 md:px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all transform active:scale-95">
+                           class="inline-flex items-center gap-2 bg-theme-main hover:bg-theme-dark text-white px-3 md:px-4 py-2 rounded-xl text-xs font-bold shadow-sm transition-all transform active:scale-95 whitespace-nowrap shrink-0">
                             <i class="fa-solid fa-cash-register"></i>
                             <span class="hidden sm:inline">{{ __('New Bill (POS)') }}</span>
                         </a>
@@ -621,7 +621,7 @@
             @endif
 
             <!-- প্রধান কন্টেন্ট এরিয়া -->
-            <main class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+            <main class="flex-1 overflow-y-auto p-4 md:p-5 lg:p-6 2xl:p-8">
                 @yield('content')
             </main>
         </div>

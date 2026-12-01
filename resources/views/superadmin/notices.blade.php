@@ -12,16 +12,16 @@
             <h2 class="text-xl font-black text-slate-800 tracking-tight">{{ __('System Notices & Broadcast') }}</h2>
             <p class="text-xs text-slate-500 mt-0.5">{{ __('Broadcast emergency ticker banners and notifications to all or specific shop owners.') }}</p>
         </div>
-        <div class="flex items-center gap-2 flex-wrap">
-            <a href="{{ route('superadmin.dashboard') }}" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5">
+        <div class="flex items-center gap-2 flex-wrap shrink-0">
+            <a href="{{ route('superadmin.dashboard') }}" class="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 whitespace-nowrap">
                 <i class="fa-solid fa-arrow-left"></i>
                 <span>{{ __('Back to Dashboard') }}</span>
             </a>
-            <button @click="showExpiryModal = true" type="button" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5">
+            <button @click="showExpiryModal = true" type="button" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 whitespace-nowrap">
                 <i class="fa-solid fa-clock-rotate-left"></i>
                 <span>মেয়াদ শেষ নোটিশ কনফিগার</span>
             </button>
-            <button @click="openCreateModal()" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2">
+            <button @click="openCreateModal()" type="button" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm flex items-center gap-2 whitespace-nowrap">
                 <i class="fa-solid fa-bullhorn"></i>
                 <span>{{ __('Create New Notice') }}</span>
             </button>
