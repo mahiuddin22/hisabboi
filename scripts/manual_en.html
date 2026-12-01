@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HisabBoi - User Manual & Operations Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        @page {
+            size: A4 portrait;
+            margin: 0;
+        }
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Plus Jakarta Sans", "Segoe UI", sans-serif;
+            background-color: #cbd5e1;
+            color: #0f172a;
+        }
+        .page {
+            width: 210mm;
+            height: 297mm;
+            max-height: 297mm;
+            position: relative;
+            background-color: #ffffff;
+            page-break-after: always;
+            page-break-inside: avoid;
+            overflow: hidden;
+            padding: 16mm 18mm 16mm 18mm;
+        }
+        .page-dark {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+        .page-header {
+            position: absolute;
+            top: 8mm;
+            left: 18mm;
+            right: 18mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 0.3mm solid #e2e8f0;
+            padding-bottom: 2mm;
+            font-size: 8pt;
+            font-weight: 600;
+            color: #475569;
+        }
+        .page-header .brand {
+            letter-spacing: 0.5px;
+            color: #059669;
+            font-weight: 700;
+        }
+        .page-header .version {
+            color: #94a3b8;
+            font-size: 7.5pt;
+        }
+        .page-footer {
+            position: absolute;
+            bottom: 8mm;
+            left: 18mm;
+            right: 18mm;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-top: 0.3mm solid #e2e8f0;
+            padding-top: 2mm;
+            font-size: 7.5pt;
+            color: #94a3b8;
+        }
+        .page-footer .page-num {
+            font-weight: 700;
+            color: #059669;
+        }
+        .section-badge {
+            display: inline-block;
+            background: #059669;
+            color: #ffffff;
+            font-size: 7pt;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+        .section-title {
+            font-size: 17pt;
+            font-weight: 800;
+            color: #0f172a;
+            margin: 0 0 3px 0;
+            line-height: 1.2;
+        }
+        .section-subtitle {
+            font-size: 8.5pt;
+            color: #475569;
+            margin: 0 0 10px 0;
+            line-height: 1.35;
+        }
+        .accent-divider {
+            height: 1.5px;
+            background: linear-gradient(to right, #059669 36px, #e2e8f0 36px);
+            margin-bottom: 12px;
+        }
+        .card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+        }
+        .card-emerald {
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+        }
+        .card-dark {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #f8fafc;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            font-size: 7pt;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 9999px;
+        }
+        .badge-emerald { background: #d1fae5; color: #065f46; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 8px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 8pt;
+            margin-top: 6px;
+        }
+        th {
+            background: #0f172a;
+            color: #ffffff;
+            text-align: left;
+            padding: 5px 8px;
+            font-weight: 600;
+        }
+        td {
+            padding: 5px 8px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #334155;
+        }
+        tr:nth-child(even) td { background: #f8fafc; }
+        p {
+            font-size: 8.5pt;
+            line-height: 1.5;
+            color: #334155;
+            margin: 0 0 8px 0;
+        }
+        ul {
+            margin: 0 0 10px 16px;
+            padding: 0;
+            font-size: 8pt;
+            color: #334155;
+            line-height: 1.5;
+        }
+        li { margin-bottom: 3px; }
+        .kbd {
+            display: inline-block;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+            border-radius: 3px;
+            padding: 1px 4px;
+            font-size: 7pt;
+            font-family: monospace;
+            font-weight: 700;
+            color: #0f172a;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE 1: FRONT COVER -->
+    <div class="page page-dark" style="display: flex; flex-direction: column; justify-content: space-between; padding: 20mm 18mm;">
+        <div style="position: absolute; top: 0; left: 0; right: 0; height: 8px; background: #059669;"></div>
+        <div style="position: absolute; inset: 10mm; border: 1px solid #334155; pointer-events: none; border-radius: 4px;"></div>
+        <div style="position: absolute; inset: 12mm; border: 0.5px solid #059669; pointer-events: none; border-radius: 2px;"></div>
+
+        <div style="text-align: center; margin-top: 14mm; position: relative; z-index: 2;">
+            <div style="width: 72px; height: 72px; margin: 0 auto; background: #1e293b; border: 2px solid #059669; border-radius: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(5, 150, 105, 0.3);">
+                <span style="font-size: 34px;">🏪</span>
+            </div>
+            <div style="margin-top: 12px;">
+                <span style="font-size: 10pt; font-weight: 700; color: #34d399; letter-spacing: 2px; text-transform: uppercase;">
+                    HisabBoi CLOUD ERP &bull; হিসাববই
+                </span>
+            </div>
+            <h1 style="font-size: 30pt; font-weight: 800; color: #ffffff; margin: 10px 0 4px; letter-spacing: 0.5px; line-height: 1.15;">
+                USER MANUAL
+            </h1>
+            <div style="font-size: 13pt; color: #94a3b8; font-weight: 600; margin-bottom: 12px;">
+                A COMPREHENSIVE GUIDE TO OPERATIONS & POS BILLING
+            </div>
+            <p style="font-size: 10pt; color: #cbd5e1; max-width: 460px; margin: 0 auto; line-height: 1.45;">
+                Engineered specifically for grocery, pharmacy, department store, and wholesale business operations.
+            </p>
+            <div style="width: 50px; height: 3px; background: #059669; margin: 18px auto 0; border-radius: 2px;"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 16px 6px; position: relative; z-index: 2;">
+            <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                <div style="font-size: 15px; margin-bottom: 3px;">⚡</div>
+                <div style="font-size: 8pt; font-weight: 700; color: #34d399; text-transform: uppercase;">FAST CHECKOUT</div>
+                <div style="font-size: 7pt; color: #94a3b8; margin-top: 2px;">POS & Thermal Print</div>
+            </div>
+            <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                <div style="font-size: 15px; margin-bottom: 3px;">📦</div>
+                <div style="font-size: 8pt; font-weight: 700; color: #34d399; text-transform: uppercase;">STOCK CONTROL</div>
+                <div style="font-size: 7pt; color: #94a3b8; margin-top: 2px;">Barcode & Low-Stock Alerts</div>
+            </div>
+            <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 8px; text-align: center;">
+                <div style="font-size: 15px; margin-bottom: 3px;">📖</div>
+                <div style="font-size: 8pt; font-weight: 700; color: #34d399; text-transform: uppercase;">DUE KHATA</div>
+                <div style="font-size: 7pt; color: #94a3b8; margin-top: 2px;">Customer & Supplier Ledgers</div>
+            </div>
+        </div>
+
+        <div style="text-align: center; position: relative; z-index: 2; margin-bottom: 4mm;">
+            <div style="font-size: 8pt; font-weight: 700; color: #f8fafc; letter-spacing: 0.5px;">
+                DOCUMENT EDITION: 2.4.0 &bull; NOVEMBER 2026
+            </div>
+            <div style="font-size: 7.5pt; color: #94a3b8; margin-top: 3px;">
+                Application: HisabBoi (হিসাববই) &bull; Bilingual Support (English & Bangla)
+            </div>
+            <div style="font-size: 7pt; color: #64748b; margin-top: 4px;">
+                &copy; 2026 HisabBoi Systems Ltd. All rights reserved.
+            </div>
+        </div>
+        <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 5px; background: #059669;"></div>
+    </div>
+
+    <!-- PAGE 2: TABLE OF CONTENTS -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 00</span>
+            <h2 class="section-title">Table of Contents</h2>
+            <p class="section-subtitle">Quick overview of manual chapters and operational procedures</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">01</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Introduction & System Architecture</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Multi-tenant data isolation, user roles, and core features</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 03</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">02</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Getting Started & Store Setup</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Business profile, tax rates, currency, and thermal printer setup</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 04</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">03</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">POS & Quick Checkout Counter</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Barcode scanning, instant discounts, keyboard shortcuts (F2)</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 05</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">04</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Product Catalog & Inventory Management</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Barcode generator, purchase invoices, and low-stock alerts</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 06</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">05</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Customer Due Book & Daily Expenses</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Customer credit ledgers, payment vouchers, and cash drawer balance</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 07</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">06</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Financial Reports & Audit Trail</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Gross revenue, COGS, net profit margins, and PDF/Excel export</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 08</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 7px 10px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <div style="width: 26px; height: 26px; background: #0f172a; color: #fff; font-size: 8.5pt; font-weight: 700; border-radius: 6px; display: flex; align-items: center; justify-content: center;">07</div>
+                    <div>
+                        <div style="font-size: 9pt; font-weight: 700; color: #0f172a;">Troubleshooting & Priority Support</div>
+                        <div style="font-size: 7.5pt; color: #64748b;">Thermal printer fixes, offline handling, and 24/7 hotline</div>
+                    </div>
+                </div>
+                <span class="badge badge-emerald">Page 09</span>
+            </div>
+        </div>
+
+        <div class="card card-emerald" style="margin-top: 10px;">
+            <div style="font-size: 8pt; font-weight: 700; color: #065f46; display: flex; align-items: center; gap: 5px;">
+                <span>💡</span>
+                <span>Interactive 3D Digital Navigation Tips:</span>
+            </div>
+            <p style="margin: 3px 0 0; font-size: 7.5pt; color: #047857; line-height: 1.45;">
+                Click <strong>"User Manual"</strong> in the sidebar at any time to open this manual in a realistic 3D flipbook. Use your keyboard <strong>Left/Right arrow keys (&larr; / &rarr;)</strong> to turn pages and <strong>Esc</strong> to close immediately.
+            </p>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 2 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 3: SECTION 01 — INTRODUCTION -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 01</span>
+            <h2 class="section-title">Introduction & Architecture</h2>
+            <p class="section-subtitle">Modern cloud-first retail architecture designed for retail and wholesale trade</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <p>
+            <strong>HisabBoi (হিসাববই)</strong> is a comprehensive enterprise management platform crafted specifically for local retail counters, wholesale distributors, and multi-terminal stores. It guarantees zero checkout latency, rock-solid stock integrity, and crystal-clear daily financial reports.
+        </p>
+
+        <div class="grid-3" style="margin-bottom: 10px;">
+            <div class="card" style="text-align: center; border-left: 3px solid #059669; padding: 8px;">
+                <div style="font-size: 7pt; font-weight: 700; color: #64748b; text-transform: uppercase;">DAILY TRANSACTIONS</div>
+                <div style="font-size: 13pt; font-weight: 800; color: #059669; margin: 2px 0;">৳ 48,250.00</div>
+                <div style="font-size: 6.5pt; color: #10b981;">Real-time Cash & Due</div>
+            </div>
+            <div class="card" style="text-align: center; border-left: 3px solid #0284c7; padding: 8px;">
+                <div style="font-size: 7pt; font-weight: 700; color: #64748b; text-transform: uppercase;">TOTAL STOCK ITEMS</div>
+                <div style="font-size: 13pt; font-weight: 800; color: #0284c7; margin: 2px 0;">3,842 Items</div>
+                <div style="font-size: 6.5pt; color: #0ea5e9;">Low-stock alerts</div>
+            </div>
+            <div class="card" style="text-align: center; border-left: 3px solid #d97706; padding: 8px;">
+                <div style="font-size: 7pt; font-weight: 700; color: #64748b; text-transform: uppercase;">CUSTOMER DUE LEDGER</div>
+                <div style="font-size: 13pt; font-weight: 800; color: #d97706; margin: 2px 0;">৳ 7,120.00</div>
+                <div style="font-size: 6.5pt; color: #f59e0b;">84 active accounts</div>
+            </div>
+        </div>
+
+        <div class="card card-dark" style="margin-bottom: 10px; padding: 10px;">
+            <div style="font-size: 8pt; font-weight: 700; color: #34d399; margin-bottom: 4px;">
+                🔒 Multi-Tenant Data Isolation (Security Architecture):
+            </div>
+            <p style="font-size: 7.5pt; color: #cbd5e1; margin: 0; line-height: 1.45;">
+                Every business on HisabBoi runs within strict database tenancy (<code>BelongsToBusiness</code> Global Scope). A store owner or cashier can never see or access another merchant's financial data or stock records.
+            </p>
+        </div>
+
+        <div style="font-size: 8.5pt; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Core Architectural Highlights:</div>
+        <ul>
+            <li><strong>Zero-Latency POS Terminal:</strong> Supercharged checkout handles fast peak-hour barcode scans and instant thermal printing.</li>
+            <li><strong>Instant Bilingual Localization:</strong> Switch seamlessly between Bangla and English at any time with one click.</li>
+            <li><strong>Integrated Customer Due Khata:</strong> Instant credit tracking, receipt generation, and payment voucher records.</li>
+            <li><strong>Role-Based Access Control:</strong> Distinct permission sets tailored for Owners, Managers, and Cashiers.</li>
+        </ul>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 3 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 4: SECTION 02 — GETTING STARTED -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 02</span>
+            <h2 class="section-title">Getting Started & Setup</h2>
+            <p class="section-subtitle">Get your retail store fully configured in under 5 minutes</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <p>
+            Every new account on HisabBoi starts with an automatic 14-day free trial. Follow this simple checklist to configure your business profile and hardware:
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="display: flex; gap: 8px;">
+                    <div style="font-weight: 800; color: #059669; font-size: 10pt;">1.</div>
+                    <div>
+                        <strong style="font-size: 8pt; color: #0f172a;">Store Profile & Branding:</strong>
+                        <p style="font-size: 7.5pt; margin: 1px 0 0; color: #475569;">
+                            Go to "Shop Settings" to set your store name, physical address, phone number, and brand logo. These details print automatically on sales receipts.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="display: flex; gap: 8px;">
+                    <div style="font-weight: 800; color: #059669; font-size: 10pt;">2.</div>
+                    <div>
+                        <strong style="font-size: 8pt; color: #0f172a;">Currency, Tax & Receipt Footer:</strong>
+                        <p style="font-size: 7.5pt; margin: 1px 0 0; color: #475569;">
+                            Set your currency symbol (৳ or $), default tax rate (%), and custom invoice footer notes (e.g., "Thank you for shopping with us!").
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="display: flex; gap: 8px;">
+                    <div style="font-weight: 800; color: #059669; font-size: 10pt;">3.</div>
+                    <div>
+                        <strong style="font-size: 8pt; color: #0f172a;">Thermal Printer Connection:</strong>
+                        <p style="font-size: 7.5pt; margin: 1px 0 0; color: #475569;">
+                            Connect your 58mm (2-inch) or 80mm (3-inch) ESC/POS thermal printer via USB or Bluetooth. Send a test print directly from HisabBoi to verify.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="display: flex; gap: 8px;">
+                    <div style="font-weight: 800; color: #059669; font-size: 10pt;">4.</div>
+                    <div>
+                        <strong style="font-size: 8pt; color: #0f172a;">Staff Accounts & Delegation:</strong>
+                        <p style="font-size: 7.5pt; margin: 1px 0 0; color: #475569;">
+                            Create separate logins for managers and cashiers with custom permission sets so sensitive financial summaries remain confidential.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card card-emerald" style="padding: 8px 10px;">
+            <div style="font-size: 8pt; font-weight: 700; color: #065f46;">🔒 Security Recommendation:</div>
+            <p style="font-size: 7.5pt; color: #047857; margin: 2px 0 0;">
+                Never share your Owner master credentials. Create dedicated cashier logins so each operator's shift activity and cash collections can be audited independently.
+            </p>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 4 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 5: SECTION 03 — POS BILLING -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 03</span>
+            <h2 class="section-title">POS & Quick Billing Counter</h2>
+            <p class="section-subtitle">Instant barcode scanning, promotional discounts, and thermal receipt printing</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <div class="card card-dark" style="padding: 10px; margin-bottom: 10px;">
+            <div style="display: flex; justify-content: space-between; border-bottom: 1px solid #334155; padding-bottom: 4px; margin-bottom: 6px; font-size: 7.5pt;">
+                <span style="font-weight: 700; color: #34d399;">POS TERMINAL &bull; REGISTER #01</span>
+                <span class="badge badge-emerald" style="font-size: 6.5pt;">ONLINE / ACTIVE</span>
+            </div>
+            <div style="background: #0f172a; border: 1px solid #334155; border-radius: 5px; padding: 5px 8px; font-size: 7.5pt; color: #94a3b8; margin-bottom: 6px;">
+                🔍 Scan barcode or type product name...
+            </div>
+            <table style="color: #cbd5e1; font-size: 7pt; margin-top: 0;">
+                <tr style="color: #94a3b8; border-bottom: 1px solid #334155;">
+                    <th style="background: transparent; color: #94a3b8; padding: 3px;">Item</th>
+                    <th style="background: transparent; color: #94a3b8; padding: 3px; text-align: center;">Qty</th>
+                    <th style="background: transparent; color: #94a3b8; padding: 3px; text-align: right;">Price</th>
+                    <th style="background: transparent; color: #94a3b8; padding: 3px; text-align: right;">Total</th>
+                </tr>
+                <tr>
+                    <td style="padding: 3px; border-color: #334155;">Miniket Premium Rice (5 Kg)</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: center;">2</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: right;">৳ 420.00</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: right;">৳ 840.00</td>
+                </tr>
+                <tr>
+                    <td style="padding: 3px; border-color: #334155;">Fortune Soybean Oil (1 Liter)</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: center;">1</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: right;">৳ 185.00</td>
+                    <td style="padding: 3px; border-color: #334155; text-align: right;">৳ 185.00</td>
+                </tr>
+            </table>
+            <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #334155; margin-top: 5px; padding-top: 5px;">
+                <span style="font-size: 7.5pt; color: #94a3b8;">Net Total (After Discount):</span>
+                <span style="font-size: 12pt; font-weight: 800; color: #34d399;">৳ 1,025.00</span>
+            </div>
+        </div>
+
+        <div style="font-size: 8.5pt; font-weight: 700; color: #0f172a; margin-bottom: 4px;">⚡ POS Operator Keyboard Shortcuts:</div>
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 25%;">Shortcut Key</th>
+                    <th style="width: 40%;">Action Description</th>
+                    <th style="width: 35%;">Operator Benefit</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><span class="kbd">F2</span></td>
+                    <td><strong>Charge & Print Receipt</strong></td>
+                    <td>Complete sale with one keystroke</td>
+                </tr>
+                <tr>
+                    <td><span class="kbd">F4</span></td>
+                    <td>Select Customer / New Profile</td>
+                    <td>Quick customer due assignment</td>
+                </tr>
+                <tr>
+                    <td><span class="kbd">Esc</span></td>
+                    <td>Clear Cart / Close Dropdown</td>
+                    <td>Cancel mistake items instantly</td>
+                </tr>
+                <tr>
+                    <td><span class="kbd">Enter</span></td>
+                    <td>Scan Barcode & Auto Add</td>
+                    <td>Continuous hands-free scanning</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="card card-emerald" style="margin-top: 10px; padding: 8px 10px;">
+            <p style="font-size: 7.5pt; color: #065f46; margin: 0;">
+                <strong>Split Cash & Credit Billing:</strong> When a customer pays partially in cash and charges the rest on credit, enter the paid amount under "Cash Received" and HisabBoi automatically posts the balance to their Due Khata.
+            </p>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 5 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 6: SECTION 04 — INVENTORY -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 04</span>
+            <h2 class="section-title">Product Catalog & Inventory</h2>
+            <p class="section-subtitle">SKU barcode generation, supplier purchases, and automated reorder alerts</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <p>
+            Real profitability hinges on precise inventory tracking. On HisabBoi, stock is decremented in real-time with each sale and incremented with every supplier purchase invoice.
+        </p>
+
+        <div class="card" style="background: #f1f5f9; border-color: #cbd5e1; padding: 10px; margin-bottom: 10px;">
+            <div style="font-size: 7.5pt; font-weight: 700; color: #0f172a; margin-bottom: 6px; text-align: center;">
+                🔄 Inventory & Supply Chain Flow:
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; text-align: center; font-size: 7pt;">
+                <div style="background: #fff; padding: 6px 8px; border-radius: 5px; border: 1px solid #cbd5e1; flex: 1;">
+                    <div style="font-weight: 700; color: #059669;">1. Supplier Purchase</div>
+                    <div style="color: #64748b; font-size: 6.5pt;">Invoice entry</div>
+                </div>
+                <div style="color: #059669; font-weight: 800; padding: 0 3px;">&rarr;</div>
+                <div style="background: #fff; padding: 6px 8px; border-radius: 5px; border: 1px solid #cbd5e1; flex: 1;">
+                    <div style="font-weight: 700; color: #0284c7;">2. Stock Increment</div>
+                    <div style="color: #64748b; font-size: 6.5pt;">Print Barcodes</div>
+                </div>
+                <div style="color: #059669; font-weight: 800; padding: 0 3px;">&rarr;</div>
+                <div style="background: #fff; padding: 6px 8px; border-radius: 5px; border: 1px solid #cbd5e1; flex: 1;">
+                    <div style="font-weight: 700; color: #d97706;">3. POS Sales</div>
+                    <div style="color: #64748b; font-size: 6.5pt;">Real-time reduction</div>
+                </div>
+                <div style="color: #059669; font-weight: 800; padding: 0 3px;">&rarr;</div>
+                <div style="background: #fff; padding: 6px 8px; border-radius: 5px; border: 1px solid #cbd5e1; flex: 1;">
+                    <div style="font-weight: 700; color: #dc2626;">4. Low-Stock Alert</div>
+                    <div style="color: #64748b; font-size: 6.5pt;">Reorder Notice</div>
+                </div>
+            </div>
+        </div>
+
+        <div style="font-size: 8.5pt; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Best Practices for Stock Integrity:</div>
+        <div class="grid-2" style="margin-bottom: 10px;">
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="font-weight: 700; font-size: 8pt; color: #059669; margin-bottom: 2px;">🏷️ Barcode Generator:</div>
+                <p style="font-size: 7.5pt; margin: 0; color: #475569;">
+                    For unbranded items without factory barcodes, HisabBoi generates unique alphanumeric barcodes printable on standard sticker sheets.
+                </p>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 8px 10px;">
+                <div style="font-weight: 700; font-size: 8pt; color: #0284c7; margin-bottom: 2px;">⚠️ Low-Stock Thresholds:</div>
+                <p style="font-size: 7.5pt; margin: 0; color: #475569;">
+                    Set custom safety thresholds for fast-moving items. The dashboard displays warning badges before an item runs completely out of stock.
+                </p>
+            </div>
+        </div>
+
+        <div class="card card-emerald" style="padding: 8px 10px;">
+            <div style="font-weight: 700; font-size: 8pt; color: #065f46;">🚚 Supplier Payables Ledger:</div>
+            <p style="font-size: 7.5pt; color: #047857; margin: 1px 0 0;">
+                Track every purchase invoice, paid amounts, and outstanding balances owed to suppliers. When you pay a distributor, the payable balance updates automatically.
+            </p>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 6 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 7: SECTION 05 — DUE KHATA & EXPENSES -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 05</span>
+            <h2 class="section-title">Customer Due Book & Expenses</h2>
+            <p class="section-subtitle">Customer credit ledgers, payment collection vouchers, and cash drawer balancing</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <p>
+            Credit sales are a vital part of retail businesses in Bangladesh. HisabBoi's digital Due Khata eliminates manual paper notebooks and guarantees error-free accounting.
+        </p>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+            <div class="card" style="border-top: 3px solid #d97706; margin-bottom: 0; padding: 8px 10px;">
+                <div style="font-weight: 700; font-size: 8.5pt; color: #d97706; margin-bottom: 3px;">📖 Customer Due Khata</div>
+                <ul style="font-size: 7.5pt; margin-left: 12px; margin-bottom: 0;">
+                    <li>Customer name, phone, and credit limit tracking.</li>
+                    <li>Live balance displays prior dues, new bills, and total balance.</li>
+                    <li>One-click money receipt voucher print on collection.</li>
+                    <li>Search and filter overdue customer accounts quickly.</li>
+                </ul>
+            </div>
+            <div class="card" style="border-top: 3px solid #e11d48; margin-bottom: 0; padding: 8px 10px;">
+                <div style="font-weight: 700; font-size: 8.5pt; color: #e11d48; margin-bottom: 3px;">💸 Daily Store Expenses</div>
+                <ul style="font-size: 7.5pt; margin-left: 12px; margin-bottom: 0;">
+                    <li>Record rent, electricity, staff wages, and tea/snacks.</li>
+                    <li>Category-based expense segregation for clean audits.</li>
+                    <li>Operating expenses subtract automatically from gross profit.</li>
+                    <li>Reconcile end-of-day drawer cash against software records.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="card" style="background: #f8fafc; padding: 8px; margin-bottom: 10px;">
+            <div style="font-size: 7.5pt; font-weight: 700; color: #0f172a; margin-bottom: 3px;">Sample Customer Due Payment Voucher:</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Customer Name</th>
+                        <th>Previous Due</th>
+                        <th>Amount Paid</th>
+                        <th>Current Balance</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>24/11/2026</td>
+                        <td>Md. Rafiqul Islam</td>
+                        <td>৳ 2,400.00</td>
+                        <td style="font-weight: 700; color: #059669;">৳ 1,500.00</td>
+                        <td style="font-weight: 700; color: #d97706;">৳ 900.00</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card card-emerald" style="padding: 8px 10px;">
+            <p style="font-size: 7.5pt; color: #065f46; margin: 0;">
+                <strong>End-of-Day Cash Balancing:</strong> Compare physical cash in the drawer against the software's "Cash Sales - Total Expenses" calculation in seconds before locking up.
+            </p>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 7 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 8: SECTION 06 — REPORTS -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 06</span>
+            <h2 class="section-title">Reports, Profit/Loss & Audits</h2>
+            <p class="section-subtitle">Real-time revenue, cost of goods sold (COGS), net profit, and PDF export</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <p>
+            Sound business decisions require timely financial clarity. HisabBoi delivers real-time profit and loss calculations without requiring complicated accounting background.
+        </p>
+
+        <div class="card" style="padding: 8px; margin-bottom: 10px;">
+            <div style="font-size: 7.5pt; font-weight: 700; color: #0f172a; margin-bottom: 4px;">
+                📊 Financial Performance Summary (Sample Period):
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Financial Metric</th>
+                        <th>Accounting Source</th>
+                        <th style="text-align: right;">Amount (BDT)</th>
+                        <th>Performance Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>Gross Revenue</strong></td>
+                        <td>Sales invoices total</td>
+                        <td style="text-align: right; font-weight: 700;">৳ 342,500.00</td>
+                        <td><span class="badge badge-emerald">Cash + Credit</span></td>
+                    </tr>
+                    <tr>
+                        <td>Cost of Goods Sold (COGS)</td>
+                        <td>Supplier purchase cost</td>
+                        <td style="text-align: right; color: #dc2626;">(৳ 262,000.00)</td>
+                        <td><span class="badge badge-blue">Based on Purchases</span></td>
+                    </tr>
+                    <tr>
+                        <td><strong>Gross Profit</strong></td>
+                        <td>Revenue minus COGS</td>
+                        <td style="text-align: right; font-weight: 700; color: #059669;">৳ 80,500.00</td>
+                        <td><span class="badge badge-emerald">23.5% Margin</span></td>
+                    </tr>
+                    <tr>
+                        <td>Operating Expenses</td>
+                        <td>Rent, bills, staff, utilities</td>
+                        <td style="text-align: right; color: #dc2626;">(৳ 21,400.00)</td>
+                        <td><span class="badge badge-amber">Expense Ledger</span></td>
+                    </tr>
+                    <tr style="background: #ecfdf5; font-size: 8.5pt;">
+                        <td><strong style="color: #065f46;">Net Pure Profit</strong></td>
+                        <td><strong>Bottom-line Net Gain</strong></td>
+                        <td style="text-align: right; font-weight: 800; color: #059669;">৳ 59,100.00</td>
+                        <td><span class="badge badge-emerald">17.2% Net Margin</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div style="font-size: 8.5pt; font-weight: 700; color: #0f172a; margin-bottom: 4px;">Available Accounting Export Options:</div>
+        <ul>
+            <li><strong>Single-Click PDF Export:</strong> Generate clean, print-ready A4 financial statements for any date range.</li>
+            <li><strong>Excel / CSV Spreadsheet Download:</strong> Export raw sales records for external auditing or filing.</li>
+            <li><strong>Staff Shift Audit Logs:</strong> Timestamped records of every sale, void, discount, and cash refund.</li>
+        </ul>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 8 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 9: SECTION 07 — TROUBLESHOOTING & FAQ -->
+    <div class="page">
+        <div class="page-header">
+            <span class="brand">HISABBOI ERP  |  OFFICIAL USER MANUAL</span>
+            <span class="version">System Version 2.4</span>
+        </div>
+        <div style="margin-top: 3mm;">
+            <span class="section-badge">SECTION 07</span>
+            <h2 class="section-title">Troubleshooting & Priority Support</h2>
+            <p class="section-subtitle">Frequently asked questions, thermal printer setup, and technical assistance</p>
+            <div class="accent-divider"></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px;">
+            <div class="card" style="margin-bottom: 0; padding: 7px 9px;">
+                <div style="font-weight: 700; font-size: 8pt; color: #0f172a; margin-bottom: 2px;">
+                    1. Will Bangla characters print clearly on my thermal printer?
+                </div>
+                <p style="font-size: 7.5pt; margin: 0; color: #475569;">
+                    Yes! HisabBoi features a lightweight vector rasterizer optimized for standard 58mm and 80mm ESC/POS printers, ensuring crisp Bangla typography and digits.
+                </p>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 7px 9px;">
+                <div style="font-weight: 700; font-size: 8pt; color: #0f172a; margin-bottom: 2px;">
+                    2. What if internet connectivity is temporarily interrupted?
+                </div>
+                <p style="font-size: 7.5pt; margin: 0; color: #475569;">
+                    HisabBoi runs in the cloud with ultra-low bandwidth consumption. You can seamlessly run the system through a mobile phone 4G hotspot with minimal data usage.
+                </p>
+            </div>
+            <div class="card" style="margin-bottom: 0; padding: 7px 9px;">
+                <div style="font-weight: 700; font-size: 8pt; color: #0f172a; margin-bottom: 2px;">
+                    3. Is my business data safe from loss or hardware failure?
+                </div>
+                <p style="font-size: 7.5pt; margin: 0; color: #475569;">
+                    100% secure. Cloud backups run automatically every day. If your local PC breaks down or is stolen, your records are safe—just log in from any other computer or tablet.
+                </p>
+            </div>
+        </div>
+
+        <div class="card card-dark" style="margin-top: 8px; padding: 8px 10px;">
+            <div style="font-size: 8.5pt; font-weight: 700; color: #34d399; margin-bottom: 4px;">
+                ☎️ 24/7 Priority Support & Technical Care:
+            </div>
+            <p style="font-size: 7.5pt; color: #cbd5e1; margin-bottom: 6px;">
+                For printer configuration assistance, account renewals, or hardware setup guidance, our dedicated team is available from 9:00 AM to 10:00 PM every day:
+            </p>
+            <div class="grid-3" style="font-size: 7.5pt;">
+                <div><strong>Hotline:</strong> +880 1700-000000</div>
+                <div><strong>Email:</strong> support@hisabboi.com</div>
+                <div><strong>Website:</strong> https://hisabboi.com</div>
+            </div>
+        </div>
+
+        <div class="page-footer">
+            <span>Confidential & Proprietary &bull; HisabBoi (হিসাববই)</span>
+            <span class="page-num">Page 9 of 10</span>
+        </div>
+    </div>
+
+    <!-- PAGE 10: BACK COVER -->
+    <div class="page page-dark" style="display: flex; flex-direction: column; justify-content: space-between; padding: 20mm 18mm; text-align: center;">
+        <div style="position: absolute; top: 0; left: 0; right: 0; height: 8px; background: #059669;"></div>
+        <div style="position: absolute; inset: 10mm; border: 1px solid #334155; pointer-events: none; border-radius: 4px;"></div>
+        <div style="position: absolute; inset: 12mm; border: 0.5px solid #059669; pointer-events: none; border-radius: 2px;"></div>
+
+        <div style="margin-top: 20mm; position: relative; z-index: 2;">
+            <div style="width: 66px; height: 66px; margin: 0 auto; background: #1e293b; border: 2px solid #059669; border-radius: 20px; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(5, 150, 105, 0.3);">
+                <span style="font-size: 30px;">🏪</span>
+            </div>
+            <h2 style="font-size: 24pt; font-weight: 800; color: #ffffff; margin: 14px 0 5px;">
+                THANK YOU
+            </h2>
+            <div style="font-size: 11pt; color: #34d399; font-weight: 600;">
+                For choosing HisabBoi ERP as your trusted retail technology partner
+            </div>
+            <div style="width: 50px; height: 2px; background: #059669; margin: 14px auto; border-radius: 2px;"></div>
+            <p style="font-size: 9pt; color: #cbd5e1; max-width: 420px; margin: 0 auto; line-height: 1.55;">
+                We are dedicated to building software that empowers business owners with peace of mind, bulletproof financial accuracy, and seamless customer experiences every day.
+            </p>
+        </div>
+
+        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px 18px; max-width: 440px; margin: 0 auto; position: relative; z-index: 2;">
+            <div style="font-size: 9.5pt; font-weight: 700; color: #34d399; margin-bottom: 5px;">
+                HisabBoi Enterprise Systems Ltd.
+            </div>
+            <div style="font-size: 8pt; color: #cbd5e1; line-height: 1.55;">
+                Official Website: https://hisabboi.com<br>
+                Technical Support: support@hisabboi.com<br>
+                Customer Care: +880 1700-000000<br>
+                Dhaka, Bangladesh
+            </div>
+        </div>
+
+        <div style="margin-bottom: 4mm; position: relative; z-index: 2;">
+            <div style="font-size: 7.5pt; color: #64748b;">
+                &copy; 2026 HisabBoi Systems Ltd. All rights reserved.<br>
+                Printed and distributed for licensed business subscribers.
+            </div>
+        </div>
+        <div style="position: absolute; bottom: 0; left: 0; right: 0; height: 5px; background: #059669;"></div>
+    </div>
+
+</body>
+</html>

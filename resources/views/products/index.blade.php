@@ -1,0 +1,169 @@
+@extends('layouts.app')
+
+@section('title', __('Product & Stock List'))
+@section('header_title', __('Products & Inventory Stock'))
+
+@section('content')
+<div class="space-y-6">
+
+    <!-- ফিল্টার ও সার্চ বার -->
+    <div class="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <form action="{{ route('products.index') }}" method="GET" class="flex flex-wrap items-center gap-3 flex-1">
+            <div class="relative flex-1 min-w-[200px]">
+                <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search...') }}" 
+                       class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-gray-400 text-xs"></i>
+            </div>
+
+            <select name="category_id" class="py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="">{{ __('All Categories') }}</option>
+                @foreach($categories as $cat)
+                    <option value="{{ $cat->id }}" {{ request('category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                @endforeach
+            </select>
+
+            <select name="brand_id" class="py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="">{{ __('All Brands') }}</option>
+                @foreach($brands as $b)
+                    <option value="{{ $b->id }}" {{ request('brand_id') == $b->id ? 'selected' : '' }}>{{ $b->name }}</option>
+                @endforeach
+            </select>
+
+            <select name="stock_status" class="py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="">{{ __('All Stock Status') }}</option>
+                <option value="in_stock" {{ request('stock_status') === 'in_stock' ? 'selected' : '' }}>{{ __('In Stock') }}</option>
+                <option value="low_stock" {{ request('stock_status') === 'low_stock' || request('low_stock') ? 'selected' : '' }}>{{ __('Low Stock Alert') }}</option>
+                <option value="out_of_stock" {{ request('stock_status') === 'out_of_stock' ? 'selected' : '' }}>{{ __('Out of Stock') }}</option>
+            </select>
+
+            <select name="sort" class="py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>{{ __('Latest Products') }}</option>
+                <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>{{ __('Price: Low to High') }}</option>
+                <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>{{ __('Price: High to Low') }}</option>
+                <option value="stock_desc" {{ request('sort') === 'stock_desc' ? 'selected' : '' }}>{{ __('Stock: High to Low') }}</option>
+                <option value="stock_asc" {{ request('sort') === 'stock_asc' ? 'selected' : '' }}>{{ __('Stock: Low to High') }}</option>
+                <option value="name_asc" {{ request('sort') === 'name_asc' ? 'selected' : '' }}>{{ __('Name (A to Z)') }}</option>
+            </select>
+
+            <button type="submit" class="px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900 transition-colors">
+                {{ __('Filter') }}
+            </button>
+            @if(request()->hasAny(['search', 'category_id', 'brand_id', 'stock_status', 'low_stock', 'sort', 'min_price', 'max_price']))
+                <a href="{{ route('products.index') }}" class="text-xs text-gray-500 hover:text-gray-800 underline">{{ __('Reset') }}</a>
+            @endif
+            <span class="text-xs text-gray-400 font-semibold hidden lg:inline">
+                {{ __('Total Products') }}: <strong class="text-gray-700">{{ $totalProducts }}</strong> / {{ $productLimit > 0 ? $productLimit : __('All') }}
+            </span>
+        </form>
+
+        @if(auth()->user()->hasPermission('products.create'))
+            @if($productLimit > 0 && $totalProducts >= $productLimit)
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs text-rose-600 font-bold bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200">
+                        <i class="fa-solid fa-lock mr-1"></i>{{ __('Limit Exceeded') ?? 'Limit Exceeded' }}
+                    </span>
+                    <a href="{{ route('subscription.index') }}" class="px-3.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-lg text-xs font-bold transition-colors">
+                        {{ __('Upgrade') }}
+                    </a>
+                </div>
+            @else
+                <a href="{{ route('products.create') }}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0">
+                    <i class="fa-solid fa-plus"></i>{{ __('Add New Product') }}
+                </a>
+            @endif
+        @endif
+    </div>
+
+    <!-- পণ্যের টেবিল -->
+    <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+                <thead class="bg-gray-50 text-gray-600 uppercase font-bold border-b border-gray-200">
+                    <tr>
+                        <th class="py-3 px-4">{{ __('Barcode / Code') }}</th>
+                        <th class="py-3 px-4">{{ __('Product Name') }}</th>
+                        <th class="py-3 px-4">{{ __('Category') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('Cost Price') }}</th>
+                        <th class="py-3 px-4 text-right">{{ __('Selling Price') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('Current Stock') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('Action') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @forelse($products as $product)
+                        <tr class="hover:bg-gray-50 transition-colors {{ $product->isLowStock() ? 'bg-rose-50/40' : '' }}">
+                            <td class="py-3 px-4 font-mono text-gray-500">
+                                <div>{{ $product->barcode }}</div>
+                                <a href="{{ route('products.barcode', $product->id) }}" target="_blank" class="text-[10px] text-emerald-600 hover:underline">
+                                    <i class="fa-solid fa-barcode mr-1"></i>{{ __('Print') }}
+                                </a>
+                            </td>
+                            <td class="py-3 px-4">
+                                <p class="font-bold text-gray-900">{{ $product->name }}</p>
+                                @if($product->brand)
+                                    <span class="text-[10px] text-gray-400">{{ __('Brand') }}: {{ $product->brand->name }}</span>
+                                @endif
+                            </td>
+                            <td class="py-3 px-4 text-gray-600">
+                                <span class="bg-gray-100 px-2 py-0.5 rounded text-[11px]">{{ $product->category->name ?? 'N/A' }}</span>
+                            </td>
+                            <td class="py-3 px-4 text-right text-gray-600 font-medium">
+                                ৳ {{ number_format($product->cost_price, 2) }}
+                            </td>
+                            <td class="py-3 px-4 text-right font-bold text-emerald-700">
+                                ৳ {{ number_format($product->selling_price, 2) }}
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                @if($product->isLowStock())
+                                    <span class="px-2 py-1 bg-rose-100 text-rose-800 font-bold rounded-full text-[11px] inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-triangle-exclamation"></i>{{ $product->stock_quantity }} {{ $product->unit }}
+                                    </span>
+                                @else
+                                    <span class="px-2 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-[11px]">
+                                        {{ $product->stock_quantity }} {{ $product->unit }}
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    @if(auth()->user()->hasPermission('products.edit'))
+                                        <a href="{{ route('products.edit', $product->id) }}" title="{{ __('Edit') }}" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+                                    @endif
+                                    @if(auth()->user()->hasPermission('products.delete'))
+                                        <form id="delete-prod-{{ $product->id }}" action="{{ route('products.destroy', $product->id) }}" method="POST" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="button"
+                                                data-title="{{ __('Do you want to delete?') }}"
+                                                data-message="{{ $product->name }} {{ __('This data will be permanently deleted.') }}"
+                                                data-form="delete-prod-{{ $product->id }}" title="{{ __('Delete') }}" class="confirm-delete p-1.5 text-rose-600 hover:bg-rose-50 rounded">
+                                                <i class="fa-solid fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    @endif
+                                    @if(!auth()->user()->hasPermission('products.edit') && !auth()->user()->hasPermission('products.delete'))
+                                        <span class="text-slate-400 text-[10px]">—</span>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="text-center py-8 text-gray-400">{{ __('No products found.') }}</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if($products->hasPages())
+            <div class="p-4 border-t border-gray-100">
+                {{ $products->links() }}
+            </div>
+        @endif
+    </div>
+
+</div>
+@endsection
