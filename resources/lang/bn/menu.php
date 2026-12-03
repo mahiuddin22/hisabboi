@@ -1,7 +1,7 @@
 <?php
 
 return [
-    'app_name'                => 'হিসাববই',
+    'app_name'                => 'হিসাব বই',
     'dashboard'               => 'ড্যাশবোর্ড',
     'role_management'         => 'রোল ব্যবস্থাপনা',
     'notice_board'            => 'নোটিশ বোর্ড',

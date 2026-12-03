@@ -24,7 +24,7 @@
             <div class="w-16 h-16 bg-emerald-500 rounded-2xl mx-auto flex items-center justify-center text-white text-3xl shadow-lg shadow-emerald-500/30 mb-3">
                 <i class="fa-solid fa-store"></i>
             </div>
-            <h1 class="text-2xl font-bold text-white tracking-wide">{{ __('menu.app_name') }}</h1>
+            <h1 class="text-2xl font-bold text-white whitespace-nowrap">{{ __('menu.app_name') }}</h1>
             <p class="text-slate-400 text-sm mt-1">{{ __('Simple accounting for small & medium businesses in Bangladesh') }}</p>
         </div>
 
