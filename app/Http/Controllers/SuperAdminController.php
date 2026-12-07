@@ -336,4 +336,59 @@ class SuperAdminController extends Controller
 
         return back()->with('success', "নতুন অনুবাদের কি '{$key}' সফলভাবে যুক্ত হয়েছে।");
     }
+
+    public function appSettings()
+    {
+        $appSettings = $this->superAdminService->mobileAppSettings();
+
+        return view('superadmin.app-settings', compact('appSettings'));
+    }
+
+    public function updateAppSettings(Request $request)
+    {
+        $request->validate([
+            'app_name'      => 'required|string|max:100',
+            'version'       => 'required|string|max:30',
+            'min_android'   => 'nullable|string|max:50',
+            'release_notes' => 'nullable|string|max:1000',
+            'apk_file'      => [
+                'nullable',
+                'file',
+                'max:153600', // 150 MB
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if (strtolower($value->getClientOriginalExtension()) !== 'apk') {
+                        $fail('শুধুমাত্র .apk ফরম্যাটের মোবাইল অ্যাপ ফাইল আপলোড করা যাবে।');
+                    }
+                },
+            ],
+        ], [
+            'app_name.required' => 'অ্যাপের নাম দিন।',
+            'version.required'  => 'অ্যাপের ভার্সন দিন।',
+            'apk_file.max'      => 'এপিকে ফাইলের সাইজ সর্বোচ্চ ১৫০ মেগাবাইট হতে পারবে।',
+        ]);
+
+        try {
+            $this->superAdminService->updateMobileAppSettings(
+                [
+                    'app_name'      => $request->input('app_name'),
+                    'version'       => $request->input('version'),
+                    'min_android'   => $request->input('min_android'),
+                    'release_notes' => $request->input('release_notes'),
+                    'is_active'     => $request->boolean('is_active'),
+                ],
+                $request->file('apk_file')
+            );
+        } catch (\RuntimeException $e) {
+            return back()->withInput()->withErrors(['apk_file' => $e->getMessage()]);
+        }
+
+        return back()->with('success', 'মোবাইল অ্যাপের তথ্য ও এপিকে ফাইল সফলভাবে আপডেট করা হয়েছে।');
+    }
+
+    public function deleteAppApk()
+    {
+        $this->superAdminService->deleteMobileAppApk();
+
+        return back()->with('success', 'আপলোড করা এপিকে ফাইলটি মুছে ফেলা হয়েছে।');
+    }
 }

@@ -247,6 +247,10 @@
                         <i class="fa-solid fa-language w-5 text-center"></i>
                         <span>{{ __('menu.language_settings') }}</span>
                     </a>
+                    <a href="{{ route('superadmin.app_settings') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all {{ request()->routeIs('superadmin.app_settings*') ? 'active-link font-bold shadow-md' : '' }}">
+                        <i class="fa-brands fa-android w-5 text-center"></i>
+                        <span>{{ __('menu.app_settings') }}</span>
+                    </a>
                 @else
                     @php
                         $hasProPlan = auth()->user()->business && auth()->user()->business->hasProPlan();

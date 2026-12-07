@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\SystemSetting;
 use App\Services\DashboardService;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class DashboardController extends Controller
 {
@@ -13,6 +16,8 @@ class DashboardController extends Controller
     public function index()
     {
         $summary = $this->dashboardService->getSummary(auth()->user());
+        $mobileApp = SystemSetting::getMobileApp();
+        $hasApk = !empty($mobileApp['apk_path']) && Storage::disk('local')->exists($mobileApp['apk_path']);
 
         return view('dashboard.index', [
             'todaySales' => $summary['today_sales'],
@@ -38,6 +43,27 @@ class DashboardController extends Controller
             'chartDates' => $summary['chart_dates'],
             'chartSales' => $summary['chart_sales'],
             'paymentRatios' => $summary['payment_ratios'],
+            'mobileApp' => $mobileApp,
+            'hasApk' => $hasApk,
         ]);
+    }
+
+    public function downloadMobileApp()
+    {
+        $mobileApp = SystemSetting::getMobileApp();
+        $isSuperAdmin = auth()->user()?->isSuperAdmin() ?? false;
+
+        if ((!$mobileApp['is_active'] && !$isSuperAdmin) || empty($mobileApp['apk_path']) || !Storage::disk('local')->exists($mobileApp['apk_path'])) {
+            return back()->with('error', 'দুঃখিত, এই মুহূর্তে মোবাইল অ্যাপ (APK) ডাউনলোডের জন্য পাওয়া যাচ্ছে না।');
+        }
+
+        $versionSlug = Str::slug($mobileApp['version'] ?: 'latest', '-');
+        $downloadName = 'HisabBoi-v' . $versionSlug . '.apk';
+
+        return Storage::disk('local')->download(
+            $mobileApp['apk_path'],
+            $downloadName,
+            ['Content-Type' => 'application/vnd.android.package-archive']
+        );
     }
 }

@@ -45,4 +45,22 @@ class SystemSetting extends Model
             'is_active' => static::get('helpline_is_active', '1') === '1',
         ];
     }
+
+    /**
+     * মোবাইল অ্যাপ ও এপিকে সংক্রান্ত সেটিংস (শুধুমাত্র ওয়েব প্যানেলের জন্য)
+     */
+    public static function getMobileApp(): array
+    {
+        return [
+            'app_name'        => static::get('mobile_app_name', 'হিসাববই মোবাইল অ্যাপ'),
+            'version'         => static::get('mobile_app_version', '1.0.0'),
+            'min_android'     => static::get('mobile_app_min_android', 'Android 7.0+'),
+            'release_notes'   => static::get('mobile_app_release_notes', 'দ্রুত বিলিং, বাকি হিসাব এবং দোকানের লাইভ রিপোর্ট দেখতে আমাদের অফিসিয়াল অ্যান্ড্রয়েড অ্যাপটি ব্যবহার করুন।'),
+            'apk_path'        => static::get('mobile_app_apk_path'),
+            'apk_filename'    => static::get('mobile_app_apk_filename'),
+            'apk_size'        => static::get('mobile_app_apk_size'),
+            'apk_updated_at'  => static::get('mobile_app_apk_updated_at'),
+            'is_active'       => static::get('mobile_app_is_active', '1') === '1',
+        ];
+    }
 }

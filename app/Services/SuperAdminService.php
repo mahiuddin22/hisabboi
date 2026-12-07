@@ -13,7 +13,9 @@ use App\Models\SystemSetting;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class SuperAdminService
@@ -417,5 +419,60 @@ class SuperAdminService
 
         file_put_contents($enPath, json_encode($enData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
         file_put_contents($bnPath, json_encode($bnData, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
+    public function mobileAppSettings(): array
+    {
+        return SystemSetting::getMobileApp();
+    }
+
+    public function updateMobileAppSettings(array $data, ?UploadedFile $apkFile = null): array
+    {
+        SystemSetting::set('mobile_app_name', $data['app_name']);
+        SystemSetting::set('mobile_app_version', $data['version']);
+        SystemSetting::set('mobile_app_min_android', $data['min_android'] ?? 'Android 7.0+');
+        SystemSetting::set('mobile_app_release_notes', $data['release_notes'] ?? '');
+        SystemSetting::set('mobile_app_is_active', ($data['is_active'] ?? true) ? '1' : '0');
+
+        if ($apkFile !== null) {
+            if (!$apkFile->isValid()) {
+                throw new \RuntimeException('ফাইল আপলোড ব্যর্থ হয়েছে: ' . $apkFile->getErrorMessage());
+            }
+
+            $oldPath = SystemSetting::get('mobile_app_apk_path');
+            if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+                Storage::disk('local')->delete($oldPath);
+            }
+
+            $originalName = $apkFile->getClientOriginalName();
+            $fileSize = (int) $apkFile->getSize();
+            $storedName = 'hisabboi-' . Str::slug($data['version'] ?: 'latest', '-') . '-' . time() . '.apk';
+
+            Storage::disk('local')->makeDirectory('mobile-app');
+            $apkFile->move(Storage::disk('local')->path('mobile-app'), $storedName);
+            $storedPath = 'mobile-app/' . $storedName;
+
+            SystemSetting::set('mobile_app_apk_path', $storedPath);
+            SystemSetting::set('mobile_app_apk_filename', $originalName);
+            SystemSetting::set('mobile_app_apk_size', (string) $fileSize);
+            SystemSetting::set('mobile_app_apk_updated_at', now()->toDateTimeString());
+        }
+
+        return SystemSetting::getMobileApp();
+    }
+
+    public function deleteMobileAppApk(): void
+    {
+        $oldPath = SystemSetting::get('mobile_app_apk_path');
+        if ($oldPath && Storage::disk('local')->exists($oldPath)) {
+            Storage::disk('local')->delete($oldPath);
+        }
+
+        SystemSetting::whereIn('key', [
+            'mobile_app_apk_path',
+            'mobile_app_apk_filename',
+            'mobile_app_apk_size',
+            'mobile_app_apk_updated_at',
+        ])->delete();
     }
 }

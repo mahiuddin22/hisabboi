@@ -8,6 +8,7 @@ return [
     'helpline_support'        => 'Helpline & Support',
     'packages_billing'        => 'Packages & Billing',
     'language_settings'       => 'Language Settings',
+    'app_settings'            => 'Mobile App Settings',
     'pos_billing'             => 'POS & Billing',
     'products_stock'          => 'Products & Stock',
     'categories'              => 'Categories',

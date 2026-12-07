@@ -8,6 +8,7 @@ return [
     'helpline_support'        => 'হেল্পলাইন ও সাপোর্ট',
     'packages_billing'        => 'প্যাকেজ ও বিলিং',
     'language_settings'       => 'ভাষা ও অনুবাদ',
+    'app_settings'            => 'মোবাইল অ্যাপ সেটিংস',
     'pos_billing'             => 'পিওএস ও বিলিং',
     'products_stock'          => 'পণ্য ও স্টক',
     'categories'              => 'ক্যাটাগরি',

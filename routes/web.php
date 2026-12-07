@@ -145,7 +145,15 @@ Route::middleware('auth')->group(function () {
         Route::get('/languages', [SuperAdminController::class, 'languages'])->name('languages');
         Route::post('/languages/item', [SuperAdminController::class, 'updateSingleLanguageKey'])->name('languages.update_single');
         Route::post('/languages/add', [SuperAdminController::class, 'addLanguageKey'])->name('languages.add_key');
+
+        // মোবাইল অ্যাপ সেটিংস ও এপিকে আপলোড (শুধুমাত্র ওয়েব প্যানেল)
+        Route::get('/app-settings', [SuperAdminController::class, 'appSettings'])->name('app_settings');
+        Route::post('/app-settings', [SuperAdminController::class, 'updateAppSettings'])->name('app_settings.update');
+        Route::delete('/app-settings/apk', [SuperAdminController::class, 'deleteAppApk'])->name('app_settings.delete_apk');
     });
+
+    // মোবাইল অ্যাপ (APK) সরাসরি ডাউনলোড (লগইনকৃত ইউজারদের জন্য)
+    Route::get('/mobile-app/download', [DashboardController::class, 'downloadMobileApp'])->name('mobile-app.download');
 
     // দোকানদার ও কর্মচারীদের কার্যনির্বাহী রুট (সাবস্ক্রিপশন অ্যাক্টিভ থাকা সাপেক্ষে)
     Route::middleware('subscription')->group(function () {
