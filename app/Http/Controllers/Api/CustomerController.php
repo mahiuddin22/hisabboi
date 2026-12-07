@@ -4,65 +4,31 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
-use App\Models\CustomerPayment;
+use App\Services\CustomerService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class CustomerController extends Controller
 {
+    public function __construct(private readonly CustomerService $customerService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('customers.view')) {
             return response()->json(['success' => false, 'message' => 'কাস্টমার তালিকা দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $query = Customer::query();
+        $filters = $request->only('search', 'due_status', 'min_due', 'max_due', 'sort');
+        $filters['due_only'] = $request->boolean('due_only', false);
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%")
-                    ->orWhere('address', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('due_status')) {
-            if ($request->due_status === 'with_due') {
-                $query->where('total_due', '>', 0);
-            } elseif ($request->due_status === 'no_due') {
-                $query->where('total_due', '<=', 0);
-            }
-        } elseif ($request->boolean('due_only', false)) {
-            $query->where('total_due', '>', 0);
-        }
-
-        if ($request->filled('min_due')) {
-            $query->where('total_due', '>=', (float) $request->min_due);
-        }
-
-        if ($request->filled('max_due')) {
-            $query->where('total_due', '<=', (float) $request->max_due);
-        }
-
-        $sort = $request->get('sort', 'due_desc');
-        if ($sort === 'due_asc') {
-            $query->orderBy('total_due', 'asc');
-        } elseif ($sort === 'name_asc') {
-            $query->orderBy('name', 'asc');
-        } elseif ($sort === 'latest') {
-            $query->latest();
-        } else {
-            $query->orderBy('total_due', 'desc');
-        }
-
-        $customers = $query->paginate($request->get('per_page', 20));
+        $result = $this->customerService->list($filters, (int) $request->get('per_page', 20));
 
         return response()->json([
             'success' => true,
-            'data' => $customers,
-            'total_due' => (float) Customer::sum('total_due'),
-            'total_customers' => Customer::count(),
+            'data' => $result['customers'],
+            'total_due' => $result['total_due'],
+            'total_customers' => $result['total_customers'],
         ]);
     }
 
@@ -80,13 +46,7 @@ class CustomerController extends Controller
             'opening_due' => 'nullable|numeric|min:0',
         ]);
 
-        $customer = Customer::create([
-            'name' => $request->name,
-            'phone' => $request->phone ?? 'N/A',
-            'email' => $request->email,
-            'address' => $request->address,
-            'total_due' => $request->opening_due ?? 0,
-        ]);
+        $customer = $this->customerService->create($request->only('name', 'phone', 'email', 'address', 'opening_due'));
 
         return response()->json([
             'success' => true,
@@ -101,14 +61,9 @@ class CustomerController extends Controller
             return response()->json(['success' => false, 'message' => 'কাস্টমারের তথ্য দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $customer->load([
-            'sales' => fn ($q) => $q->latest()->take(20),
-            'payments' => fn ($q) => $q->latest()->take(20),
-        ]);
-
         return response()->json([
             'success' => true,
-            'data' => $customer,
+            'data' => $this->customerService->show($customer),
         ]);
     }
 
@@ -125,17 +80,12 @@ class CustomerController extends Controller
             'address' => 'nullable|string|max:500',
         ]);
 
-        $customer->update([
-            'name' => $request->name,
-            'phone' => $request->phone ?? $customer->phone,
-            'email' => $request->email,
-            'address' => $request->address,
-        ]);
+        $customer = $this->customerService->update($customer, $request->only('name', 'phone', 'email', 'address'));
 
         return response()->json([
             'success' => true,
             'message' => 'কাস্টমার তথ্য আপডেট করা হয়েছে।',
-            'data' => $customer->fresh(),
+            'data' => $customer,
         ]);
     }
 
@@ -151,30 +101,17 @@ class CustomerController extends Controller
             'payment_date' => 'nullable|date',
         ]);
 
-        $amount = (float) $request->amount;
+        try {
+            $data = $request->only('amount', 'payment_date', 'payment_method', 'transaction_id', 'note');
+            $data['note'] = $data['note'] ?? 'API থেকে বাকি আদায়';
 
-        if ($amount > $customer->total_due) {
+            $payment = $this->customerService->payDue($customer, $request->user(), $data);
+        } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'পরিশোধের পরিমাণ বর্তমান মোট বাকির চেয়ে বেশি হতে পারে না।',
+                'message' => $e->getMessage(),
             ], 422);
         }
-
-        $payment = DB::transaction(function () use ($request, $customer, $amount) {
-            $payment = CustomerPayment::create([
-                'customer_id' => $customer->id,
-                'user_id' => auth()->id(),
-                'amount' => $amount,
-                'payment_date' => $request->payment_date ?? now()->format('Y-m-d'),
-                'payment_method' => $request->payment_method,
-                'transaction_id' => $request->transaction_id,
-                'note' => $request->note ?? 'API থেকে বাকি আদায়',
-            ]);
-
-            $customer->decrement('total_due', $amount);
-
-            return $payment;
-        });
 
         return response()->json([
             'success' => true,
@@ -190,14 +127,12 @@ class CustomerController extends Controller
             return response()->json(['success' => false, 'message' => 'গ্রাহক মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        if ($customer->sales()->count() > 0) {
+        if (!$this->customerService->delete($customer)) {
             return response()->json([
                 'success' => false,
                 'message' => 'এই গ্রাহকের বিক্রয় চালান থাকায় মুছে ফেলা যাবে না।',
             ], 422);
         }
-
-        $customer->delete();
 
         return response()->json([
             'success' => true,

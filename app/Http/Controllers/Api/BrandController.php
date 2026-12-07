@@ -4,21 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
+use App\Services\BrandService;
 use Illuminate\Http\Request;
 
 class BrandController extends Controller
 {
+    public function __construct(private readonly BrandService $brandService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('categories.view')) {
             return response()->json(['success' => false, 'message' => 'ব্র্যান্ড তালিকা দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $brands = Brand::withCount('products')->latest()->get();
-
         return response()->json([
             'success' => true,
-            'data' => $brands,
+            'data' => $this->brandService->list(),
         ]);
     }
 
@@ -28,9 +31,8 @@ class BrandController extends Controller
             return response()->json(['success' => false, 'message' => 'নতুন ব্র্যান্ড তৈরি করার অনুমতি আপনার নেই।'], 403);
         }
 
-        $request->validate(['name' => 'required|string|max:255']);
-
-        $brand = Brand::create(['name' => $request->name]);
+        $validated = $request->validate(['name' => 'required|string|max:255']);
+        $brand = $this->brandService->create($validated);
 
         return response()->json([
             'success' => true,
@@ -57,13 +59,13 @@ class BrandController extends Controller
             return response()->json(['success' => false, 'message' => 'ব্র্যান্ড পরিবর্তন করার অনুমতি আপনার নেই।'], 403);
         }
 
-        $request->validate(['name' => 'required|string|max:255']);
-        $brand->update(['name' => $request->name]);
+        $validated = $request->validate(['name' => 'required|string|max:255']);
+        $brand = $this->brandService->update($brand, $validated);
 
         return response()->json([
             'success' => true,
             'message' => 'ব্র্যান্ড আপডেট করা হয়েছে।',
-            'data' => $brand->fresh(),
+            'data' => $brand,
         ]);
     }
 
@@ -73,7 +75,7 @@ class BrandController extends Controller
             return response()->json(['success' => false, 'message' => 'ব্র্যান্ড মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        $brand->delete();
+        $this->brandService->delete($brand);
 
         return response()->json([
             'success' => true,

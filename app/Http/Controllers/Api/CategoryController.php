@@ -4,22 +4,24 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\CategoryService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
+    public function __construct(private readonly CategoryService $categoryService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('categories.view')) {
             return response()->json(['success' => false, 'message' => 'ক্যাটাগরি তালিকা দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $categories = Category::withCount('products')->latest()->get();
-
         return response()->json([
             'success' => true,
-            'data' => $categories,
+            'data' => $this->categoryService->list(),
         ]);
     }
 
@@ -30,12 +32,7 @@ class CategoryController extends Controller
         }
 
         $request->validate(['name' => 'required|string|max:255']);
-
-        $category = Category::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
-            'description' => $request->description,
-        ]);
+        $category = $this->categoryService->create($request->only('name', 'description'));
 
         return response()->json([
             'success' => true,
@@ -63,17 +60,12 @@ class CategoryController extends Controller
         }
 
         $request->validate(['name' => 'required|string|max:255']);
-
-        $category->update([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
-            'description' => $request->description,
-        ]);
+        $category = $this->categoryService->update($category, $request->only('name', 'description'));
 
         return response()->json([
             'success' => true,
             'message' => 'ক্যাটাগরি আপডেট করা হয়েছে।',
-            'data' => $category->fresh(),
+            'data' => $category,
         ]);
     }
 
@@ -83,7 +75,7 @@ class CategoryController extends Controller
             return response()->json(['success' => false, 'message' => 'ক্যাটাগরি মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        $category->delete();
+        $this->categoryService->delete($category);
 
         return response()->json([
             'success' => true,

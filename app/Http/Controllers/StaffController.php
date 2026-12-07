@@ -4,75 +4,50 @@ namespace App\Http\Controllers;
 
 use App\Models\CustomRole;
 use App\Models\User;
+use App\Services\StaffService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
 class StaffController extends Controller
 {
+    public function __construct(private readonly StaffService $staffService)
+    {
+    }
+
     public function index(Request $request)
     {
-        $business = auth()->user()->business;
-        $activeSub = $business ? $business->activeSubscription : null;
-        $userLimit = $activeSub && $activeSub->plan ? $activeSub->plan->user_limit : 1;
+        $data = $this->staffService->list(
+            auth()->user()->business,
+            $request->only('search', 'role', 'status')
+        );
 
-        $query = User::where('business_id', $business->id)
-            ->where('role', '!=', 'superadmin');
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('role')) {
-            $query->where('role', $request->role);
-        }
-
-        if ($request->filled('status')) {
-            if ($request->status === 'active') {
-                $query->where('is_active', true);
-            } elseif ($request->status === 'inactive') {
-                $query->where('is_active', false);
-            }
-        }
-
-        $users = $query->latest()->get();
-        $availableRoles = CustomRole::where('is_active', true)->where('slug', '!=', 'owner')->get();
-        $availablePermissions = CustomRole::getAvailablePermissions();
-        $permissionsGrouped = CustomRole::getPermissionsGrouped();
-
-        return view('staff.index', compact('users', 'userLimit', 'availableRoles', 'availablePermissions', 'permissionsGrouped'));
+        return view('staff.index', [
+            'users' => $data['users'],
+            'userLimit' => $data['user_limit'],
+            'availableRoles' => $data['available_roles'],
+            'availablePermissions' => $data['available_permissions'],
+            'permissionsGrouped' => $data['permissions_grouped'],
+        ]);
     }
 
     public function roles(Request $request)
     {
-        $availableRoles = CustomRole::where('is_active', true)->where('slug', '!=', 'owner')->get();
-        $availablePermissions = CustomRole::getAvailablePermissions();
-        $permissionsGrouped = CustomRole::getPermissionsGrouped();
+        $rolesData = $this->staffService->rolesData();
 
-        return view('staff.roles', compact('availableRoles', 'availablePermissions', 'permissionsGrouped'));
+        return view('staff.roles', [
+            'availableRoles' => $rolesData['available_roles'],
+            'availablePermissions' => $rolesData['available_permissions'],
+            'permissionsGrouped' => $rolesData['permissions_grouped'],
+        ]);
     }
 
     public function store(Request $request)
     {
-        // প্ল্যানের ইউজার লিমিট চেক
-        $business = auth()->user()->business;
-        $activeSub = $business ? $business->activeSubscription : null;
-        if ($activeSub && $activeSub->plan && $activeSub->plan->user_limit > 0) {
-            $currentUsers = User::where('business_id', $business->id)->count();
-            if ($currentUsers >= $activeSub->plan->user_limit) {
-                return back()->with('error', "আপনার প্যাকেজের স্টাফ লিমিট ({$activeSub->plan->user_limit} জন) পূর্ণ হয়ে গেছে। নতুন স্টাফ যোগ করতে সাবস্ক্রিপশন আপগ্রেড করুন।");
-            }
+        if ($limitError = $this->staffService->getUserLimitError(auth()->user()->business)) {
+            return back()->with('error', $limitError);
         }
 
-        $allowedRoles = CustomRole::where('is_active', true)->where('slug', '!=', 'owner')->pluck('slug')->toArray();
-        if (empty($allowedRoles)) {
-            $allowedRoles = ['manager', 'cashier'];
-        }
+        $allowedRoles = $this->staffService->getAllowedRoleSlugs();
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -88,20 +63,14 @@ class StaffController extends Controller
             'password.min' => 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
         ]);
 
-        $permissions = null;
-        if ($request->boolean('custom_permissions_enabled')) {
-            $permissions = $request->permissions ?? [];
-        }
-
-        User::create([
-            'business_id' => auth()->user()->business_id,
+        $this->staffService->create(auth()->user(), [
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $request->phone,
             'role' => $request->role,
-            'permissions' => $permissions,
-            'password' => Hash::make($request->password),
-            'is_active' => true,
+            'password' => $request->password,
+            'custom_permissions_enabled' => $request->boolean('custom_permissions_enabled'),
+            'permissions' => $request->permissions ?? [],
         ]);
 
         return back()->with('success', 'নতুন কর্মচারী সফলভাবে যুক্ত হয়েছে।');
@@ -113,10 +82,7 @@ class StaffController extends Controller
             return back()->with('error', 'এই অ্যাকশনটির অনুমতি নেই।');
         }
 
-        $allowedRoles = CustomRole::where('is_active', true)->where('slug', '!=', 'owner')->pluck('slug')->toArray();
-        if (empty($allowedRoles)) {
-            $allowedRoles = ['manager', 'cashier'];
-        }
+        $allowedRoles = $this->staffService->getAllowedRoleSlugs();
 
         $request->validate([
             'name' => 'required|string|max:255',
@@ -131,28 +97,15 @@ class StaffController extends Controller
             'password.min' => 'পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।',
         ]);
 
-        $data = [
-            'name' => $request->name,
-            'email' => $request->email,
-            'phone' => $request->phone,
-            'role' => $request->role,
-        ];
-
+        $payload = $request->only('name', 'email', 'phone', 'role', 'password');
         if ($request->has('custom_permissions_enabled')) {
-            if ($request->boolean('custom_permissions_enabled')) {
-                $data['permissions'] = $request->permissions ?? [];
-            } else {
-                $data['permissions'] = null; // রোলের ডিফল্ট ব্যবহার করবে
-            }
+            $payload['custom_permissions_enabled'] = $request->boolean('custom_permissions_enabled');
+            $payload['permissions'] = $request->permissions ?? [];
         } elseif ($request->has('permissions')) {
-            $data['permissions'] = $request->permissions;
+            $payload['permissions'] = $request->permissions;
         }
 
-        if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
-        }
-
-        $user->update($data);
+        $this->staffService->update($user, $payload);
 
         return back()->with('success', 'কর্মচারীর তথ্য ও রোল সফলভাবে আপডেট করা হয়েছে।');
     }
@@ -163,14 +116,12 @@ class StaffController extends Controller
             return back()->with('error', 'এই অ্যাকশনটির অনুমতি নেই।');
         }
 
-        if ($request->boolean('use_role_default')) {
-            $user->update(['permissions' => null]);
+        $useDefault = $request->boolean('use_role_default');
+        $this->staffService->updatePermissions($user, $useDefault, $request->permissions ?? []);
+
+        if ($useDefault) {
             return back()->with('success', "{$user->name}-এর পারমিশন রোলের ডিফল্ট অনুযায়ী সেট করা হয়েছে।");
         }
-
-        $user->update([
-            'permissions' => $request->permissions ?? [],
-        ]);
 
         return back()->with('success', "{$user->name}-এর জন্য পারমিশন সফলভাবে আপডেট করা হয়েছে।");
     }
@@ -181,9 +132,7 @@ class StaffController extends Controller
             return back()->with('error', 'দোকান মালিকের অনুমতি পরিবর্তনযোগ্য নয়।');
         }
 
-        $customRole->update([
-            'permissions' => $request->permissions ?? [],
-        ]);
+        $this->staffService->updateRolePermissions($customRole, $request->permissions ?? []);
 
         return redirect()->route('staff.roles', ['role' => $customRole->slug])
             ->with('success', "'{$customRole->name}' রোলের ডিফল্ট পারমিশন সফলভাবে আপডেট করা হয়েছে।");
@@ -195,8 +144,7 @@ class StaffController extends Controller
             return back()->with('error', 'এই অ্যাকশনটির অনুমতি নেই।');
         }
 
-        $user->update(['is_active' => !$user->is_active]);
-
+        $user = $this->staffService->toggleStatus($user);
         $statusText = $user->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
         return back()->with('success', "কর্মচারীর অ্যাকাউন্ট {$statusText} করা হয়েছে।");
     }
@@ -207,7 +155,7 @@ class StaffController extends Controller
             return back()->with('error', 'মালিকের অ্যাকাউন্ট মোছা যাবে না।');
         }
 
-        $user->delete();
+        $this->staffService->delete($user);
         return back()->with('success', 'কর্মচারী মুছে ফেলা হয়েছে।');
     }
 }

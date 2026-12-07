@@ -698,5 +698,16 @@
     "Current Total Remaining Due": "বর্তমান মোট অবশিষ্ট বাকি",
     "Email or Phone": "ইমেইল অথবা মোবাইল নম্বর",
     "Continue with Google": "গুগল দিয়ে লগইন করুন",
-    "OR": "অথবা"
+    "OR": "অথবা",
+    "Expiry Date": "মেয়াদ উত্তীর্ণের তারিখ",
+    "Expiry Alert (Days Before)": "মেয়াদ সতর্কতা (কতদিন আগে)",
+    "All Expiry Status": "সব মেয়াদের অবস্থা",
+    "Expiring / Expired": "মেয়াদ শেষ / কাছাকাছি",
+    "Expiring Soon": "মেয়াদ শেষের কাছাকাছি",
+    "Expired": "মেয়াদোত্তীর্ণ",
+    "Expiry: Soonest First": "মেয়াদ: সবচেয়ে কাছের আগে",
+    "Days Left": "দিন বাকি",
+    "Expiry Warning! (:count items expiring soon or expired)": "মেয়াদ সতর্কতা! (:count টি পণ্যের মেয়াদ শেষ বা কাছাকাছি)",
+    "Trial Limit (Days)": "ট্রায়াল লিমিট (দিন)",
+    "Days": "দিন"
 }

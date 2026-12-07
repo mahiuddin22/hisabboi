@@ -4,33 +4,30 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Services\SupplierService;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
+    public function __construct(private readonly SupplierService $supplierService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('suppliers.view')) {
             return response()->json(['success' => false, 'message' => 'মহাজন তালিকা দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $query = Supplier::query();
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('company_name', 'like', "%{$search}%")
-                    ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        $suppliers = $query->latest()->paginate($request->get('per_page', 15));
+        $result = $this->supplierService->list(
+            $request->input('search'),
+            (int) $request->get('per_page', 15)
+        );
 
         return response()->json([
             'success' => true,
-            'data' => $suppliers,
-            'total_payable' => (float) Supplier::sum('total_payable'),
+            'data' => $result['suppliers'],
+            'total_payable' => $result['total_payable'],
         ]);
     }
 
@@ -49,14 +46,9 @@ class SupplierController extends Controller
             'opening_balance' => 'nullable|numeric|min:0',
         ]);
 
-        $supplier = Supplier::create([
-            'name' => $request->name,
-            'company_name' => $request->company_name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'address' => $request->address,
-            'total_payable' => $request->opening_balance ?? 0,
-        ]);
+        $supplier = $this->supplierService->create(
+            $request->only('name', 'company_name', 'phone', 'email', 'address', 'opening_balance')
+        );
 
         return response()->json([
             'success' => true,
@@ -84,12 +76,15 @@ class SupplierController extends Controller
         }
 
         $request->validate(['name' => 'required|string|max:255']);
-        $supplier->update($request->only('name', 'company_name', 'phone', 'email', 'address'));
+        $supplier = $this->supplierService->update(
+            $supplier,
+            $request->only('name', 'company_name', 'phone', 'email', 'address')
+        );
 
         return response()->json([
             'success' => true,
             'message' => 'সাপ্লায়ার তথ্য আপডেট করা হয়েছে।',
-            'data' => $supplier->fresh(),
+            'data' => $supplier,
         ]);
     }
 
@@ -99,7 +94,7 @@ class SupplierController extends Controller
             return response()->json(['success' => false, 'message' => 'মহাজন মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        $supplier->delete();
+        $this->supplierService->delete($supplier);
 
         return response()->json([
             'success' => true,

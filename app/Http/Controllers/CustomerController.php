@@ -3,62 +3,30 @@
 namespace App\Http\Controllers;
 
 use App\Models\Customer;
-use App\Models\CustomerPayment;
+use App\Services\CustomerService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class CustomerController extends Controller
 {
+    public function __construct(private readonly CustomerService $customerService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!auth()->user()->hasPermission('customers.view')) {
             abort(403, 'কাস্টমার তালিকা দেখার অনুমতি আপনার নেই।');
         }
 
-        $query = Customer::query();
+        $result = $this->customerService->list(
+            $request->only('search', 'due_status', 'due_only', 'min_due', 'max_due', 'sort'),
+            15,
+            true
+        );
 
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('address', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('due_status')) {
-            if ($request->due_status === 'with_due') {
-                $query->where('total_due', '>', 0);
-            } elseif ($request->due_status === 'no_due') {
-                $query->where('total_due', '<=', 0);
-            }
-        } elseif ($request->filled('due_only')) {
-            $query->where('total_due', '>', 0);
-        }
-
-        if ($request->filled('min_due')) {
-            $query->where('total_due', '>=', (float) $request->min_due);
-        }
-
-        if ($request->filled('max_due')) {
-            $query->where('total_due', '<=', (float) $request->max_due);
-        }
-
-        // সর্টিং
-        $sort = $request->get('sort', 'due_desc');
-        if ($sort === 'due_asc') {
-            $query->orderBy('total_due', 'asc');
-        } elseif ($sort === 'name_asc') {
-            $query->orderBy('name', 'asc');
-        } elseif ($sort === 'latest') {
-            $query->latest();
-        } else {
-            $query->orderBy('total_due', 'desc');
-        }
-
-        $customers = $query->paginate(15)->withQueryString();
-        $totalCustomerDue = Customer::sum('total_due');
-        $totalCustomers = Customer::count();
+        $customers = $result['customers'];
+        $totalCustomerDue = $result['total_due'];
+        $totalCustomers = $result['total_customers'];
 
         return view('customers.index', compact('customers', 'totalCustomerDue', 'totalCustomers'));
     }
@@ -75,13 +43,7 @@ class CustomerController extends Controller
             'opening_due' => 'nullable|numeric|min:0',
         ]);
 
-        Customer::create([
-            'name' => $request->name,
-            'phone' => $request->phone ?? 'N/A',
-            'email' => $request->email,
-            'address' => $request->address,
-            'total_due' => $request->opening_due ?? 0,
-        ]);
+        $this->customerService->create($request->only('name', 'phone', 'email', 'address', 'opening_due'));
 
         return back()->with('success', 'নতুন গ্রাহক সফলভাবে যুক্ত করা হয়েছে।');
     }
@@ -92,11 +54,7 @@ class CustomerController extends Controller
             abort(403, 'কাস্টমারের তথ্য দেখার অনুমতি আপনার নেই।');
         }
 
-        $customer->load(['sales' => function ($q) {
-            $q->latest()->take(20);
-        }, 'payments' => function ($q) {
-            $q->latest()->take(20);
-        }]);
+        $customer = $this->customerService->show($customer);
 
         return view('customers.show', compact('customer'));
     }
@@ -112,12 +70,7 @@ class CustomerController extends Controller
             'phone' => 'nullable|string|max:20',
         ]);
 
-        $customer->update([
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'address' => $request->address,
-        ]);
+        $this->customerService->update($customer, $request->only('name', 'phone', 'email', 'address'));
 
         return back()->with('success', 'কাস্টমার তথ্য আপডেট করা হয়েছে।');
     }
@@ -137,29 +90,18 @@ class CustomerController extends Controller
             'payment_date.required' => 'তারিখ দিন।',
         ]);
 
-        $amount = (float) $request->amount;
-
-        if ($amount > $customer->total_due) {
-            return back()->with('error', 'পরিশোধের পরিমাণ বর্তমান মোট বাকির (৳ ' . number_format($customer->total_due, 2) . ') চেয়ে বেশি হতে পারে না।');
+        try {
+            $payment = $this->customerService->payDue(
+                $customer,
+                auth()->user(),
+                $request->only('amount', 'payment_date', 'payment_method', 'transaction_id', 'note')
+            );
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-        DB::transaction(function () use ($request, $customer, $amount) {
-            // ১. কাস্টমার পেমেন্ট রেকর্ড তৈরি
-            CustomerPayment::create([
-                'customer_id' => $customer->id,
-                'user_id' => auth()->id(),
-                'amount' => $amount,
-                'payment_date' => $request->payment_date,
-                'payment_method' => $request->payment_method,
-                'transaction_id' => $request->transaction_id,
-                'note' => $request->note ?? 'বাকি আদায়',
-            ]);
-
-            // ২. মোট বাকি কমানো
-            $customer->decrement('total_due', $amount);
-        });
-
-        return back()->with('success', "৳ " . number_format($amount, 2) . " টাকা বাকি আদায় সফল হয়েছে। বর্তমান বাকি: ৳ " . number_format($customer->total_due, 2));
+        $customer->refresh();
+        return back()->with('success', '৳ ' . number_format($payment->amount, 2) . ' টাকা বাকি আদায় সফল হয়েছে। বর্তমান বাকি: ৳ ' . number_format($customer->total_due, 2));
     }
 
     public function destroy(Customer $customer)
@@ -168,11 +110,10 @@ class CustomerController extends Controller
             abort(403, 'গ্রাহক মুছে ফেলার অনুমতি আপনার নেই।');
         }
 
-        if ($customer->sales()->count() > 0) {
+        if (!$this->customerService->delete($customer)) {
             return back()->with('error', 'এই গ্রাহকের বিক্রয় চালান থাকায় মুছে ফেলা যাবে না।');
         }
 
-        $customer->delete();
         return back()->with('success', 'গ্রাহকের তথ্য সফলভাবে মুছে ফেলা হয়েছে।');
     }
 }

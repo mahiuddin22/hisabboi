@@ -4,91 +4,37 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Product;
-use App\Services\FifoStockService;
+use App\Services\ProductService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
+    public function __construct(private readonly ProductService $productService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('products.view')) {
             return response()->json(['success' => false, 'message' => 'পণ্য ও স্টক দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $query = Product::with(['category', 'brand']);
+        $filters = $request->only('search', 'barcode', 'category_id', 'brand_id', 'stock_status', 'expiry_status', 'min_price', 'max_price', 'sort');
+        $filters['low_stock'] = $request->boolean('low_stock');
 
-        if (!$request->boolean('include_inactive')) {
-            $query->where('is_active', true);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('barcode', 'like', "%{$search}%")
-                    ->orWhere('code', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('barcode')) {
-            $query->where('barcode', $request->barcode);
-        }
-
-        if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
-        }
-
-        if ($request->filled('brand_id')) {
-            $query->where('brand_id', $request->brand_id);
-        }
-
-        if ($request->filled('stock_status')) {
-            if ($request->stock_status === 'low_stock') {
-                $query->whereColumn('stock_quantity', '<=', 'alert_quantity');
-            } elseif ($request->stock_status === 'out_of_stock') {
-                $query->where('stock_quantity', '<=', 0);
-            } elseif ($request->stock_status === 'in_stock') {
-                $query->where('stock_quantity', '>', 0);
-            }
-        } elseif ($request->boolean('low_stock')) {
-            $query->whereColumn('stock_quantity', '<=', 'alert_quantity');
-        }
-
-        if ($request->filled('min_price')) {
-            $query->where('selling_price', '>=', (float) $request->min_price);
-        }
-
-        if ($request->filled('max_price')) {
-            $query->where('selling_price', '<=', (float) $request->max_price);
-        }
-
-        $sort = $request->get('sort', 'latest');
-        if ($sort === 'price_asc') {
-            $query->orderBy('selling_price', 'asc');
-        } elseif ($sort === 'price_desc') {
-            $query->orderBy('selling_price', 'desc');
-        } elseif ($sort === 'stock_asc') {
-            $query->orderBy('stock_quantity', 'asc');
-        } elseif ($sort === 'stock_desc') {
-            $query->orderBy('stock_quantity', 'desc');
-        } elseif ($sort === 'name_asc') {
-            $query->orderBy('name', 'asc');
-        } else {
-            $query->latest();
-        }
-
-        $products = $query->paginate($request->get('per_page', 20));
-
-        $business = $request->user()->business;
-        $activeSub = $business ? $business->activeSubscription : null;
-        $productLimit = $activeSub && $activeSub->plan ? $activeSub->plan->product_limit : -1;
+        $result = $this->productService->list(
+            $request->user(),
+            $filters,
+            (int) $request->get('per_page', 20),
+            false,
+            !$request->boolean('include_inactive')
+        );
 
         return response()->json([
             'success' => true,
-            'data' => $products,
-            'total_products' => Product::count(),
-            'product_limit' => $productLimit,
+            'data' => $result['products'],
+            'total_products' => $result['total_products'],
+            'product_limit' => $result['product_limit'],
         ]);
     }
 
@@ -98,16 +44,11 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => 'নতুন পণ্য তৈরি করার অনুমতি আপনার নেই।'], 403);
         }
 
-        $business = $request->user()->business;
-        $activeSub = $business ? $business->activeSubscription : null;
-        if ($activeSub && $activeSub->plan && $activeSub->plan->product_limit > 0) {
-            $currentCount = Product::count();
-            if ($currentCount >= $activeSub->plan->product_limit) {
-                return response()->json([
-                    'success' => false,
-                    'message' => "আপনার প্যাকেজের প্রোডাক্ট লিমিট ({$activeSub->plan->product_limit}টি) পূর্ণ হয়ে গেছে। সাবস্ক্রিপশন আপগ্রেড করুন।",
-                ], 403);
-            }
+        if ($limitError = $this->productService->getProductLimitError($request->user())) {
+            return response()->json([
+                'success' => false,
+                'message' => $limitError,
+            ], 403);
         }
 
         $request->validate([
@@ -116,43 +57,18 @@ class ProductController extends Controller
             'selling_price' => 'required|numeric|min:0',
             'stock_quantity' => 'required|numeric|min:0',
             'alert_quantity' => 'nullable|numeric|min:0',
+            'expiry_date' => 'nullable|date',
+            'expiry_alert_days' => 'nullable|integer|min:1|max:365',
             'unit' => 'required|string|max:50',
             'barcode' => 'nullable|string|max:50',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
         ]);
 
-        $barcode = $request->barcode ?: ('PRD' . rand(10000000, 99999999));
-
-        $product = DB::transaction(function () use ($request, $barcode) {
-            $initialQty = (float) $request->stock_quantity;
-
-            $product = Product::create([
-                'category_id' => $request->category_id,
-                'brand_id' => $request->brand_id,
-                'name' => $request->name,
-                'code' => $request->code ?? $barcode,
-                'barcode' => $barcode,
-                'cost_price' => $request->cost_price,
-                'selling_price' => $request->selling_price,
-                'stock_quantity' => 0,
-                'alert_quantity' => $request->alert_quantity ?? 5,
-                'unit' => $request->unit,
-                'description' => $request->description,
-                'is_active' => $request->boolean('is_active', true),
-            ]);
-
-            if ($initialQty > 0) {
-                app(FifoStockService::class)->stockIn(
-                    $product,
-                    $initialQty,
-                    (float) $request->cost_price,
-                    'INIT-' . $product->id
-                );
-            }
-
-            return $product->fresh();
-        });
+        $product = $this->productService->create(array_merge(
+            $request->only('category_id', 'brand_id', 'name', 'code', 'barcode', 'cost_price', 'selling_price', 'stock_quantity', 'alert_quantity', 'expiry_date', 'expiry_alert_days', 'unit', 'description'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
@@ -185,46 +101,22 @@ class ProductController extends Controller
             'selling_price' => 'required|numeric|min:0',
             'stock_quantity' => 'required|numeric|min:0',
             'alert_quantity' => 'nullable|numeric|min:0',
+            'expiry_date' => 'nullable|date',
+            'expiry_alert_days' => 'nullable|integer|min:1|max:365',
             'unit' => 'required|string|max:50',
             'category_id' => 'nullable|exists:categories,id',
             'brand_id' => 'nullable|exists:brands,id',
         ]);
 
-        DB::transaction(function () use ($request, $product) {
-            $oldQty = (float) $product->stock_quantity;
-            $newQty = (float) $request->stock_quantity;
-
-            $product->update([
-                'category_id' => $request->category_id,
-                'brand_id' => $request->brand_id,
-                'name' => $request->name,
-                'code' => $request->code ?? $product->code,
-                'barcode' => $request->barcode ?? $product->barcode,
-                'cost_price' => $request->cost_price,
-                'selling_price' => $request->selling_price,
-                'alert_quantity' => $request->alert_quantity ?? $product->alert_quantity,
-                'unit' => $request->unit,
-                'description' => $request->description,
-                'is_active' => $request->has('is_active') ? $request->boolean('is_active') : $product->is_active,
-            ]);
-
-            $diff = round($newQty - $oldQty, 2);
-            if ($diff > 0) {
-                app(FifoStockService::class)->stockIn(
-                    $product,
-                    $diff,
-                    (float) $request->cost_price,
-                    'ADJ-' . $product->id
-                );
-            } elseif ($diff < 0) {
-                app(FifoStockService::class)->deductFifo($product, abs($diff));
-            }
-        });
+        $product = $this->productService->update($product, array_merge(
+            $request->only('category_id', 'brand_id', 'name', 'code', 'barcode', 'cost_price', 'selling_price', 'stock_quantity', 'alert_quantity', 'expiry_date', 'expiry_alert_days', 'unit', 'description'),
+            ['is_active' => $request->has('is_active') ? $request->boolean('is_active') : $product->is_active]
+        ));
 
         return response()->json([
             'success' => true,
             'message' => 'পণ্য সফলভাবে আপডেট করা হয়েছে।',
-            'data' => $product->fresh()->load(['category', 'brand']),
+            'data' => $product->load(['category', 'brand']),
         ]);
     }
 
@@ -234,7 +126,7 @@ class ProductController extends Controller
             return response()->json(['success' => false, 'message' => 'পণ্য মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        $product->delete();
+        $this->productService->delete($product);
 
         return response()->json([
             'success' => true,
@@ -250,16 +142,7 @@ class ProductController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => [
-                'id' => $product->id,
-                'name' => $product->name,
-                'code' => $product->code,
-                'barcode' => $product->barcode,
-                'selling_price' => $product->selling_price,
-                'unit' => $product->unit,
-                'business_name' => $request->user()->business?->name,
-                'currency' => $request->user()->business?->currency ?? '৳',
-            ],
+            'data' => $this->productService->barcodeData($product, $request->user()),
         ]);
     }
 }

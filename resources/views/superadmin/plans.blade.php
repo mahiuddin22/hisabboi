@@ -85,7 +85,7 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-2 gap-2.5">
+                        <div class="grid grid-cols-3 gap-2.5">
                             <div>
                                 <label class="block font-bold text-slate-700 mb-1" title="-1 = {{ __('Unlimited') }}">{{ __('Product Limit') }}</label>
                                 <input type="number" name="product_limit" value="{{ $plan->product_limit }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-emerald-500">
@@ -95,6 +95,11 @@
                                 <label class="block font-bold text-slate-700 mb-1">{{ __('Staff Limit') }}</label>
                                 <input type="number" name="user_limit" value="{{ $plan->user_limit }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-emerald-500">
                                 <span class="text-[10px] text-slate-400">{{ __('Max staff') }}</span>
+                            </div>
+                            <div>
+                                <label class="block font-bold text-slate-700 mb-1">{{ __('Trial Limit (Days)') }}</label>
+                                <input type="number" min="0" max="365" name="trial_days" value="{{ $plan->trial_days ?? 14 }}" required class="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-indigo-700 outline-none focus:border-emerald-500">
+                                <span class="text-[10px] text-slate-400">{{ __('Days') }}</span>
                             </div>
                         </div>
 
@@ -170,7 +175,7 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">{{ __('Product Limit') }}</label>
                         <input type="number" name="product_limit" value="-1" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-emerald-500">
@@ -183,6 +188,10 @@
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">{{ __('Invoices/Month') }}</label>
                         <input type="number" name="invoice_limit_monthly" value="-1" class="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block font-bold text-slate-700 mb-1">{{ __('Trial Limit (Days)') }}</label>
+                        <input type="number" min="0" max="365" name="trial_days" value="14" class="w-full px-3 py-2 border border-slate-300 rounded-xl font-bold text-indigo-700 outline-none focus:border-emerald-500">
                     </div>
                 </div>
 

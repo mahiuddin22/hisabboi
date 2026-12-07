@@ -33,7 +33,7 @@
             @endif
         </div>
 
-        <form action="{{ route('products.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-7 gap-2.5 items-center">
+        <form action="{{ route('products.index') }}" method="GET" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-8 gap-2.5 items-center">
             <div class="relative sm:col-span-2">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="{{ __('Search...') }}" 
                        class="w-full pl-9 pr-4 py-2 border border-gray-300 rounded-lg text-xs focus:ring-2 focus:ring-emerald-500 outline-none">
@@ -61,8 +61,16 @@
                 <option value="out_of_stock" {{ request('stock_status') === 'out_of_stock' ? 'selected' : '' }}>{{ __('Out of Stock') }}</option>
             </select>
 
+            <select name="expiry_status" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
+                <option value="">{{ __('All Expiry Status') }}</option>
+                <option value="expiring_or_expired" {{ request('expiry_status') === 'expiring_or_expired' ? 'selected' : '' }}>{{ __('Expiring / Expired') }}</option>
+                <option value="expiring_soon" {{ request('expiry_status') === 'expiring_soon' ? 'selected' : '' }}>{{ __('Expiring Soon') }}</option>
+                <option value="expired" {{ request('expiry_status') === 'expired' ? 'selected' : '' }}>{{ __('Expired') }}</option>
+            </select>
+
             <select name="sort" class="w-full py-2 px-3 border border-gray-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500 bg-white">
                 <option value="latest" {{ request('sort') === 'latest' ? 'selected' : '' }}>{{ __('Latest Products') }}</option>
+                <option value="expiry_asc" {{ request('sort') === 'expiry_asc' ? 'selected' : '' }}>{{ __('Expiry: Soonest First') }}</option>
                 <option value="price_asc" {{ request('sort') === 'price_asc' ? 'selected' : '' }}>{{ __('Price: Low to High') }}</option>
                 <option value="price_desc" {{ request('sort') === 'price_desc' ? 'selected' : '' }}>{{ __('Price: High to Low') }}</option>
                 <option value="stock_desc" {{ request('sort') === 'stock_desc' ? 'selected' : '' }}>{{ __('Stock: High to Low') }}</option>
@@ -74,7 +82,7 @@
                 <button type="submit" class="flex-1 px-4 py-2 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-900 transition-colors whitespace-nowrap">
                     {{ __('Filter') }}
                 </button>
-                @if(request()->hasAny(['search', 'category_id', 'brand_id', 'stock_status', 'low_stock', 'sort', 'min_price', 'max_price']))
+                @if(request()->hasAny(['search', 'category_id', 'brand_id', 'stock_status', 'low_stock', 'expiry_status', 'sort', 'min_price', 'max_price']))
                     <a href="{{ route('products.index') }}" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-800 rounded-lg text-xs font-semibold whitespace-nowrap">{{ __('Reset') }}</a>
                 @endif
             </div>
@@ -93,6 +101,7 @@
                         <th class="py-3 px-4 text-right">{{ __('Cost Price') }}</th>
                         <th class="py-3 px-4 text-right">{{ __('Selling Price') }}</th>
                         <th class="py-3 px-4 text-center">{{ __('Current Stock') }}</th>
+                        <th class="py-3 px-4 text-center">{{ __('Expiry Date') }}</th>
                         <th class="py-3 px-4 text-center">{{ __('Action') }}</th>
                     </tr>
                 </thead>
@@ -129,6 +138,23 @@
                                     <span class="px-2 py-1 bg-emerald-100 text-emerald-800 font-bold rounded-full text-[11px]">
                                         {{ $product->stock_quantity }} {{ $product->unit }}
                                     </span>
+                                @endif
+                            </td>
+                            <td class="py-3 px-4 text-center">
+                                @if($product->expiry_date)
+                                    @if($product->isExpired())
+                                        <span class="px-2 py-1 bg-rose-100 text-rose-800 font-bold rounded-full text-[11px] inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-calendar-xmark"></i>{{ __('Expired') }} ({{ $product->expiry_date->format('d M, Y') }})
+                                        </span>
+                                    @elseif($product->isExpiringSoon())
+                                        <span class="px-2 py-1 bg-amber-100 text-amber-800 font-bold rounded-full text-[11px] inline-flex items-center gap-1">
+                                            <i class="fa-solid fa-clock"></i>{{ $product->days_to_expiry }} {{ __('Days Left') }} ({{ $product->expiry_date->format('d M, Y') }})
+                                        </span>
+                                    @else
+                                        <span class="text-gray-600 font-medium text-[11px]">{{ $product->expiry_date->format('d M, Y') }}</span>
+                                    @endif
+                                @else
+                                    <span class="text-slate-400 text-[11px]">—</span>
                                 @endif
                             </td>
                             <td class="py-3 px-4 text-center">

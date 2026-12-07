@@ -13,6 +13,7 @@ class Plan extends Model
         'is_active' => 'boolean',
         'monthly_price' => 'decimal:2',
         'yearly_price' => 'decimal:2',
+        'trial_days' => 'integer',
     ];
 
     protected $appends = [

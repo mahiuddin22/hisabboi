@@ -3,57 +3,32 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
-use App\Models\ExpenseCategory;
+use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 
 class ExpenseController extends Controller
 {
+    public function __construct(private readonly ExpenseService $expenseService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!auth()->user()->hasPermission('expenses.view')) {
             abort(403, 'দৈনন্দিন খরচের তালিকা দেখার অনুমতি আপনার নেই।');
         }
 
-        $query = Expense::with(['category', 'user']);
+        $result = $this->expenseService->list(
+            $request->only('search', 'date', 'from_date', 'to_date', 'category_id', 'payment_method', 'min_amount', 'max_amount'),
+            15,
+            true
+        );
 
-        if ($request->filled('search')) {
-            $query->where('title', 'like', "%{$request->search}%");
-        }
-
-        if ($request->filled('date')) {
-            $query->where('date', $request->date);
-        }
-
-        if ($request->filled('from_date')) {
-            $query->whereDate('date', '>=', $request->from_date);
-        }
-
-        if ($request->filled('to_date')) {
-            $query->whereDate('date', '<=', $request->to_date);
-        }
-
-        if ($request->filled('category_id')) {
-            $query->where('expense_category_id', $request->category_id);
-        }
-
-        if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
-        }
-
-        if ($request->filled('min_amount')) {
-            $query->where('amount', '>=', (float) $request->min_amount);
-        }
-
-        if ($request->filled('max_amount')) {
-            $query->where('amount', '<=', (float) $request->max_amount);
-        }
-
-        $expenses = $query->latest('date')->paginate(15)->withQueryString();
-        $categories = ExpenseCategory::all();
-
-        $todayExpense = Expense::where('date', now()->format('Y-m-d'))->sum('amount');
-        $monthExpense = Expense::where('date', '>=', now()->startOfMonth()->format('Y-m-d'))->sum('amount');
-        $filteredTotal = (clone $query)->sum('amount');
+        $expenses = $result['expenses'];
+        $categories = $this->expenseService->categories();
+        $todayExpense = $result['today_expense'];
+        $monthExpense = $result['month_expense'];
+        $filteredTotal = $result['filtered_total'];
 
         return view('expenses.index', compact('expenses', 'categories', 'todayExpense', 'monthExpense', 'filteredTotal'));
     }
@@ -75,15 +50,10 @@ class ExpenseController extends Controller
             'date.required' => 'তারিখ দিন।',
         ]);
 
-        Expense::create([
-            'expense_category_id' => $request->expense_category_id,
-            'user_id' => auth()->id(),
-            'title' => $request->title,
-            'amount' => $request->amount,
-            'date' => $request->date,
-            'payment_method' => $request->payment_method ?? 'cash',
-            'note' => $request->note,
-        ]);
+        $this->expenseService->create(
+            $request->only('expense_category_id', 'title', 'amount', 'date', 'payment_method', 'note'),
+            auth()->id()
+        );
 
         return back()->with('success', 'খরচ সফলভাবে এন্ট্রি করা হয়েছে।');
     }
@@ -94,8 +64,8 @@ class ExpenseController extends Controller
             abort(403, 'খরচের নতুন খাত তৈরি করার অনুমতি আপনার নেই।');
         }
 
-        $request->validate(['name' => 'required|string|max:255']);
-        ExpenseCategory::create(['name' => $request->name]);
+        $validated = $request->validate(['name' => 'required|string|max:255']);
+        $this->expenseService->createCategory($validated['name']);
         return back()->with('success', 'খরচের নতুন খাত তৈরি করা হয়েছে।');
     }
 
@@ -105,7 +75,7 @@ class ExpenseController extends Controller
             abort(403, 'খরচ মুছে ফেলার অনুমতি আপনার নেই।');
         }
 
-        $expense->delete();
+        $this->expenseService->delete($expense);
         return back()->with('success', 'খরচটি মুছে ফেলা হয়েছে।');
     }
 }

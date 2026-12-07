@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\SettingService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
 
 class SettingController extends Controller
 {
+    public function __construct(private readonly SettingService $settingService)
+    {
+    }
+
     public function index(Request $request)
     {
         return response()->json([
@@ -18,8 +22,6 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
-        $business = $request->user()->business;
-
         $request->validate([
             'name' => 'required|string|max:255',
             'phone' => 'nullable|string|max:20',
@@ -30,25 +32,16 @@ class SettingController extends Controller
             'logo' => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
         ]);
 
-        $data = [
-            'name' => $request->name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'address' => $request->address,
-            'currency' => $request->currency,
-            'invoice_footer' => $request->invoice_footer,
-        ];
-
-        if ($request->hasFile('logo')) {
-            $data['logo'] = $request->file('logo')->store('logos', 'public');
-        }
-
-        $business->update($data);
+        $business = $this->settingService->updateBusiness(
+            $request->user()->business,
+            $request->only('name', 'phone', 'email', 'address', 'currency', 'invoice_footer'),
+            $request->file('logo')
+        );
 
         return response()->json([
             'success' => true,
             'message' => 'দোকানের সেটিংস ও ছবি সফলভাবে আপডেট করা হয়েছে।',
-            'data' => $business->fresh(),
+            'data' => $business,
         ]);
     }
 
@@ -65,9 +58,7 @@ class SettingController extends Controller
             'password.confirmed' => 'নতুন পাসওয়ার্ড নিশ্চিতকরণ মিলছে না।',
         ]);
 
-        $request->user()->update([
-            'password' => Hash::make($request->password),
-        ]);
+        $this->settingService->updatePassword($request->user(), $request->password);
 
         return response()->json([
             'success' => true,

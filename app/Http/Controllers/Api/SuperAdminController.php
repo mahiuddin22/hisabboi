@@ -7,93 +7,40 @@ use App\Models\Business;
 use App\Models\CustomRole;
 use App\Models\Notice;
 use App\Models\Plan;
-use App\Models\Sale;
-use App\Models\StaffActivity;
-use App\Models\Subscription;
-use App\Models\SystemSetting;
-use App\Models\User;
+use App\Services\SuperAdminService;
 use Illuminate\Http\Request;
-use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Str;
 
 class SuperAdminController extends Controller
 {
+    public function __construct(private readonly SuperAdminService $superAdminService)
+    {
+    }
+
     public function dashboard(Request $request)
     {
-        $totalBusinesses = Business::count();
-        $totalUsers = User::where('role', '!=', 'superadmin')->count();
-        $totalRevenue = (float) Subscription::where('status', 'active')->sum('price');
-        $activeSubscriptions = Subscription::where('status', 'active')->where('ends_at', '>=', now())->count();
-        $expiringSoon = Subscription::where('status', 'active')->where('ends_at', '<=', now()->addDays(7))->where('ends_at', '>=', now())->count();
-        $totalSalesAllTime = (float) Sale::sum('grand_total');
-        $totalCustomRoles = CustomRole::where('is_system', false)->count();
-
-        $onlineThreshold = now()->subMinutes(15);
-        $onlineOwnersCount = StaffActivity::whereHas('user', function ($q) {
-            $q->where('role', 'owner');
-        })
-            ->whereNull('logged_out_at')
-            ->where('last_seen_at', '>=', $onlineThreshold)
-            ->distinct('user_id')
-            ->count('user_id');
-
-        $recentBusinesses = Business::with(['currentSubscription.plan'])
-            ->latest()
-            ->take(5)
-            ->get();
-
-        $businesses = Business::with(['currentSubscription.plan', 'users', 'owner.latestActivity'])
-            ->latest()
-            ->paginate($request->get('per_page', 15));
-
         return response()->json([
             'success' => true,
-            'data' => compact(
-                'totalBusinesses',
-                'totalUsers',
-                'totalRevenue',
-                'activeSubscriptions',
-                'expiringSoon',
-                'totalSalesAllTime',
-                'totalCustomRoles',
-                'onlineOwnersCount',
-                'recentBusinesses',
-                'businesses'
-            ),
+            'data' => $this->superAdminService->dashboard((int) $request->get('per_page', 15)),
         ]);
     }
 
     public function toggleBusiness(Business $business)
     {
-        $business->update(['is_active' => !$business->is_active]);
+        $business = $this->superAdminService->toggleBusiness($business);
         $status = $business->is_active ? 'সক্রিয়' : 'স্থগিত';
 
         return response()->json([
             'success' => true,
             'message' => "দোকান অ্যাকাউন্ট {$status} করা হয়েছে।",
-            'data' => $business->fresh(),
+            'data' => $business,
         ]);
     }
 
     public function businessDetail(Business $business)
     {
-        $business->load(['users', 'subscriptions.plan', 'owner.activities', 'owner.latestActivity']);
-        $plans = Plan::where('is_active', true)->get();
-
-        $owner = $business->owner ?? $business->users->where('role', 'owner')->first();
-        $ownerStats = $owner ? $owner->getActivityStats() : null;
-
-        $stats = [
-            'total_sales' => (float) Sale::where('business_id', $business->id)->sum('grand_total'),
-            'total_invoices' => Sale::where('business_id', $business->id)->count(),
-            'total_users' => $business->users->count(),
-            'sub_start' => optional($business->activeSubscription)->starts_at,
-            'sub_end' => optional($business->activeSubscription)->ends_at,
-        ];
-
         return response()->json([
             'success' => true,
-            'data' => compact('business', 'plans', 'stats', 'owner', 'ownerStats'),
+            'data' => $this->superAdminService->businessDetail($business),
         ]);
     }
 
@@ -104,30 +51,12 @@ class SuperAdminController extends Controller
             'days' => 'required|integer|min:1|max:365',
         ]);
 
-        $sub = $business->activeSubscription;
-
-        if ($sub) {
-            $sub->update([
-                'ends_at' => $sub->ends_at->addDays($request->days),
-                'status' => 'active',
-            ]);
-        } else {
-            $sub = Subscription::create([
-                'business_id' => $business->id,
-                'plan_id' => $request->plan_id,
-                'billing_cycle' => 'manual',
-                'price' => 0,
-                'starts_at' => now(),
-                'ends_at' => now()->addDays($request->days),
-                'status' => 'active',
-                'notes' => 'সুপার অ্যাডমিন কর্তৃক ম্যানুয়ালি যুক্ত করা হয়েছে।',
-            ]);
-        }
+        $sub = $this->superAdminService->extendSubscription($business, (int) $request->plan_id, (int) $request->days);
 
         return response()->json([
             'success' => true,
             'message' => "সাবস্ক্রিপশন {$request->days} দিন বাড়ানো হয়েছে।",
-            'data' => $sub->fresh(),
+            'data' => $sub,
         ]);
     }
 
@@ -135,7 +64,7 @@ class SuperAdminController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => Plan::withCount('subscriptions')->get(),
+            'data' => $this->superAdminService->plans(),
         ]);
     }
 
@@ -149,18 +78,13 @@ class SuperAdminController extends Controller
             'product_limit' => 'nullable|integer',
             'user_limit' => 'nullable|integer',
             'invoice_limit_monthly' => 'nullable|integer',
+            'trial_days' => 'nullable|integer|min:0|max:365',
         ]);
 
-        $plan = Plan::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->slug),
-            'monthly_price' => $request->monthly_price,
-            'yearly_price' => $request->yearly_price,
-            'product_limit' => $request->product_limit ?? -1,
-            'user_limit' => $request->user_limit ?? 5,
-            'invoice_limit_monthly' => $request->invoice_limit_monthly ?? -1,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $plan = $this->superAdminService->storePlan(array_merge(
+            $request->only('name', 'slug', 'monthly_price', 'yearly_price', 'product_limit', 'user_limit', 'invoice_limit_monthly', 'trial_days'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
@@ -175,35 +99,29 @@ class SuperAdminController extends Controller
             'name' => 'required|string',
             'monthly_price' => 'required|numeric|min:0',
             'yearly_price' => 'required|numeric|min:0',
+            'trial_days' => 'nullable|integer|min:0|max:365',
         ]);
 
-        $plan->update([
-            'name' => $request->name,
-            'monthly_price' => $request->monthly_price,
-            'yearly_price' => $request->yearly_price,
-            'product_limit' => $request->product_limit ?? -1,
-            'user_limit' => $request->user_limit ?? 1,
-            'invoice_limit_monthly' => $request->invoice_limit_monthly ?? -1,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $plan = $this->superAdminService->updatePlan($plan, array_merge(
+            $request->only('name', 'monthly_price', 'yearly_price', 'product_limit', 'user_limit', 'invoice_limit_monthly', 'trial_days'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
             'message' => 'প্যাকেজ রেট সফলভাবে আপডেট করা হয়েছে।',
-            'data' => $plan->fresh(),
+            'data' => $plan,
         ]);
     }
 
     public function destroyPlan(Plan $plan)
     {
-        if ($plan->subscriptions()->count() > 0) {
+        if (!$this->superAdminService->deletePlan($plan)) {
             return response()->json([
                 'success' => false,
                 'message' => 'এই প্যাকেজে সক্রিয় সাবস্ক্রিপশন থাকায় মুছে ফেলা যাচ্ছে না।',
             ], 422);
         }
-
-        $plan->delete();
 
         return response()->json([
             'success' => true,
@@ -215,11 +133,7 @@ class SuperAdminController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => [
-                'roles' => CustomRole::withCount('users')->orderBy('is_system', 'desc')->get(),
-                'available_permissions' => CustomRole::getAvailablePermissions(),
-                'permissions_grouped' => CustomRole::getPermissionsGrouped(),
-            ],
+            'data' => $this->superAdminService->roles(),
         ]);
     }
 
@@ -232,14 +146,10 @@ class SuperAdminController extends Controller
             'permissions' => 'nullable|array',
         ]);
 
-        $role = CustomRole::create([
-            'name' => $request->name,
-            'slug' => $request->slug,
-            'description' => $request->description,
-            'permissions' => $request->permissions ?? [],
-            'is_system' => false,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $role = $this->superAdminService->storeRole(array_merge(
+            $request->only('name', 'slug', 'description', 'permissions'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
@@ -256,43 +166,28 @@ class SuperAdminController extends Controller
             'permissions' => 'nullable|array',
         ]);
 
-        $updateData = [
-            'name' => $request->name,
-            'description' => $request->description,
-            'is_active' => $request->boolean('is_active', true),
-        ];
-
-        if ($customRole->slug !== 'owner') {
-            $updateData['permissions'] = $request->permissions ?? [];
-        }
-
-        $customRole->update($updateData);
+        $customRole = $this->superAdminService->updateRole($customRole, array_merge(
+            $request->only('name', 'description', 'permissions'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
             'message' => 'রোল সফলভাবে আপডেট করা হয়েছে।',
-            'data' => $customRole->fresh(),
+            'data' => $customRole,
         ]);
     }
 
     public function destroyRole(CustomRole $customRole)
     {
-        if ($customRole->is_system) {
+        try {
+            $this->superAdminService->deleteRole($customRole);
+        } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'সিস্টেম রোল মুছে ফেলা যাবে না।',
+                'message' => $e->getMessage(),
             ], 422);
         }
-
-        $usersWithRole = User::where('role', $customRole->slug)->count();
-        if ($usersWithRole > 0) {
-            return response()->json([
-                'success' => false,
-                'message' => "এই রোলে {$usersWithRole} জন স্টাফ রয়েছেন। আগে তাদের রোল পরিবর্তন করুন।",
-            ], 422);
-        }
-
-        $customRole->delete();
 
         return response()->json([
             'success' => true,
@@ -304,7 +199,7 @@ class SuperAdminController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => SystemSetting::getHelpline(),
+            'data' => $this->superAdminService->helpline(),
         ]);
     }
 
@@ -318,42 +213,23 @@ class SuperAdminController extends Controller
             'note' => 'nullable|string|max:500',
         ]);
 
-        SystemSetting::set('helpline_phone', $request->phone);
-        SystemSetting::set('helpline_whatsapp', $request->whatsapp);
-        SystemSetting::set('helpline_email', $request->email);
-        SystemSetting::set('helpline_hours', $request->hours);
-        SystemSetting::set('helpline_note', $request->note);
-        SystemSetting::set('helpline_is_active', $request->boolean('is_active', true) ? '1' : '0');
+        $helpline = $this->superAdminService->updateHelpline(array_merge(
+            $request->only('phone', 'whatsapp', 'email', 'hours', 'note'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
             'message' => 'হেল্পলাইন সেটিংস সফলভাবে আপডেট করা হয়েছে।',
-            'data' => SystemSetting::getHelpline(),
+            'data' => $helpline,
         ]);
     }
 
     public function notices(Request $request)
     {
-        $notices = Notice::with(['business', 'creator'])->latest()->paginate($request->get('per_page', 15));
-
-        $autoExpirySettings = [
-            'is_active' => SystemSetting::get('sub_expiry_notice_active', '1') === '1',
-            'days' => (int) SystemSetting::get('sub_expiry_notice_days', '7'),
-            'warning_title' => SystemSetting::get('sub_expiry_notice_title', 'প্যাকেজের মেয়াদ শেষের সতর্কবার্তা!'),
-            'warning_message' => SystemSetting::get('sub_expiry_notice_message', 'আপনার দোকানের প্যাকেজের মেয়াদ {days_left} দিন পর ({expiry_date}) শেষ হয়ে যাবে। সেবা সচল রাখতে দ্রুত প্যাকেজ রিনিউ করুন।'),
-            'expired_title' => SystemSetting::get('sub_expired_notice_title', 'প্যাকেজের মেয়াদ শেষ হয়ে গেছে!'),
-            'expired_message' => SystemSetting::get('sub_expired_notice_message', 'আপনার দোকানের প্যাকেজের মেয়াদ শেষ হয়ে গেছে ({expiry_date})। সেবা সচল রাখতে অবিলম্বে প্যাকেজ রিনিউ করুন।'),
-        ];
-
         return response()->json([
             'success' => true,
-            'data' => [
-                'notices' => $notices,
-                'total_notices' => Notice::count(),
-                'emergency_notices' => Notice::where('type', 'emergency')->where('is_active', true)->count(),
-                'normal_notices' => Notice::where('type', 'normal')->where('is_active', true)->count(),
-                'auto_expiry_settings' => $autoExpirySettings,
-            ],
+            'data' => $this->superAdminService->notices((int) $request->get('per_page', 15)),
         ]);
     }
 
@@ -367,12 +243,10 @@ class SuperAdminController extends Controller
             'expired_message' => 'required|string',
         ]);
 
-        SystemSetting::set('sub_expiry_notice_active', $request->boolean('is_active') ? '1' : '0');
-        SystemSetting::set('sub_expiry_notice_days', $request->days);
-        SystemSetting::set('sub_expiry_notice_title', $request->warning_title);
-        SystemSetting::set('sub_expiry_notice_message', $request->warning_message);
-        SystemSetting::set('sub_expired_notice_title', $request->expired_title);
-        SystemSetting::set('sub_expired_notice_message', $request->expired_message);
+        $this->superAdminService->updateAutoExpiryNoticeSettings(array_merge(
+            $request->only('days', 'warning_title', 'warning_message', 'expired_title', 'expired_message'),
+            ['is_active' => $request->boolean('is_active')]
+        ));
 
         return response()->json([
             'success' => true,
@@ -392,17 +266,10 @@ class SuperAdminController extends Controller
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
         ]);
 
-        $notice = Notice::create([
-            'title' => $request->title,
-            'message' => $request->message,
-            'type' => $request->type,
-            'target_type' => $request->target_type,
-            'business_id' => $request->target_type === 'specific' ? $request->business_id : null,
-            'starts_at' => $request->starts_at ? \Carbon\Carbon::parse($request->starts_at) : now(),
-            'expires_at' => $request->expires_at ? \Carbon\Carbon::parse($request->expires_at) : null,
-            'is_active' => $request->boolean('is_active', true),
-            'created_by' => auth()->id(),
-        ]);
+        $notice = $this->superAdminService->storeNotice($request->user(), array_merge(
+            $request->only('title', 'message', 'type', 'target_type', 'business_id', 'starts_at', 'expires_at'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
@@ -423,39 +290,33 @@ class SuperAdminController extends Controller
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
         ]);
 
-        $notice->update([
-            'title' => $request->title,
-            'message' => $request->message,
-            'type' => $request->type,
-            'target_type' => $request->target_type,
-            'business_id' => $request->target_type === 'specific' ? $request->business_id : null,
-            'starts_at' => $request->starts_at ? \Carbon\Carbon::parse($request->starts_at) : $notice->starts_at,
-            'expires_at' => $request->expires_at ? \Carbon\Carbon::parse($request->expires_at) : null,
-            'is_active' => $request->boolean('is_active', true),
-        ]);
+        $notice = $this->superAdminService->updateNotice($notice, array_merge(
+            $request->only('title', 'message', 'type', 'target_type', 'business_id', 'starts_at', 'expires_at'),
+            ['is_active' => $request->boolean('is_active', true)]
+        ));
 
         return response()->json([
             'success' => true,
             'message' => 'নোটিশ সফলভাবে আপডেট করা হয়েছে।',
-            'data' => $notice->fresh(),
+            'data' => $notice,
         ]);
     }
 
     public function toggleNotice(Notice $notice)
     {
-        $notice->update(['is_active' => !$notice->is_active]);
+        $notice = $this->superAdminService->toggleNotice($notice);
         $status = $notice->is_active ? 'সক্রিয়' : 'নিষ্ক্রিয়';
 
         return response()->json([
             'success' => true,
             'message' => "নোটিশটি {$status} করা হয়েছে।",
-            'data' => $notice->fresh(),
+            'data' => $notice,
         ]);
     }
 
     public function destroyNotice(Notice $notice)
     {
-        $notice->delete();
+        $this->superAdminService->deleteNotice($notice);
 
         return response()->json([
             'success' => true,
@@ -465,64 +326,19 @@ class SuperAdminController extends Controller
 
     public function languages(Request $request)
     {
-        $langDir = base_path('lang');
-        $files = glob($langDir . '/*.json');
-        $locales = [];
-        foreach ($files as $file) {
-            $locale = pathinfo($file, PATHINFO_FILENAME);
-            $data = file_exists($file) ? json_decode(file_get_contents($file), true) : [];
-            $locales[$locale] = is_array($data) ? $data : [];
-        }
-
-        $allKeys = [];
-        foreach ($locales as $data) {
-            $allKeys = array_merge($allKeys, array_keys($data));
-        }
-        $allKeys = array_unique($allKeys);
-
-        $search = trim($request->get('search', ''));
-        $localeFilter = $request->get('locale', 'all');
-
-        $translations = [];
-        foreach ($allKeys as $key) {
-            $row = ['key' => $key];
-            $matchesSearch = $search === '';
-            foreach ($locales as $locale => $data) {
-                $value = $data[$key] ?? '';
-                $row[$locale] = $value;
-                if ($search !== '' && (stripos($key, $search) !== false || stripos($value, $search) !== false)) {
-                    $matchesSearch = true;
-                }
-            }
-            if (!$matchesSearch) {
-                continue;
-            }
-
-            if ($localeFilter !== 'all' && (!isset($row[$localeFilter]) || empty(trim($row[$localeFilter])))) {
-                continue;
-            }
-
-            $translations[] = $row;
-        }
-
-        $totals = [];
-        foreach ($locales as $locale => $data) {
-            $totals[$locale] = count(array_filter($data, fn ($v) => !empty(trim($v))));
-        }
-
-        $page = max(1, (int) $request->get('page', 1));
-        $perPage = (int) $request->get('per_page', 35);
-        $totalFiltered = count($translations);
-        $slice = array_slice($translations, ($page - 1) * $perPage, $perPage);
-
-        $paginator = new LengthAwarePaginator($slice, $totalFiltered, $perPage, $page);
+        $data = $this->superAdminService->languages(
+            (string) $request->get('search', ''),
+            (string) $request->get('locale', 'all'),
+            (int) $request->get('page', 1),
+            (int) $request->get('per_page', 35)
+        );
 
         return response()->json([
             'success' => true,
             'data' => [
-                'translations' => $paginator,
-                'total_keys' => count($allKeys),
-                'totals' => $totals,
+                'translations' => $data['translations'],
+                'total_keys' => $data['total_keys'],
+                'totals' => $data['totals'],
             ],
         ]);
     }
@@ -535,24 +351,13 @@ class SuperAdminController extends Controller
             'en' => 'nullable|string',
         ]);
 
-        $key = $request->key;
-        $enPath = base_path('lang/en.json');
-        $bnPath = base_path('lang/bn.json');
-
-        $en = file_exists($enPath) ? json_decode(file_get_contents($enPath), true) : [];
-        $bn = file_exists($bnPath) ? json_decode(file_get_contents($bnPath), true) : [];
-        if (!is_array($en)) $en = [];
-        if (!is_array($bn)) $bn = [];
-
-        if ($request->has('en')) {
-            $en[$key] = $request->input('en', '');
-            file_put_contents($enPath, json_encode($en, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        }
-
-        if ($request->has('bn')) {
-            $bn[$key] = $request->input('bn', '');
-            file_put_contents($bnPath, json_encode($bn, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        }
+        $this->superAdminService->updateSingleLanguageKey(
+            $request->key,
+            $request->input('en', ''),
+            $request->input('bn', ''),
+            $request->has('en'),
+            $request->has('bn')
+        );
 
         return response()->json([
             'success' => true,
@@ -569,19 +374,7 @@ class SuperAdminController extends Controller
         ]);
 
         $key = trim($request->key);
-        $enPath = base_path('lang/en.json');
-        $bnPath = base_path('lang/bn.json');
-
-        $en = file_exists($enPath) ? json_decode(file_get_contents($enPath), true) : [];
-        $bn = file_exists($bnPath) ? json_decode(file_get_contents($bnPath), true) : [];
-        if (!is_array($en)) $en = [];
-        if (!is_array($bn)) $bn = [];
-
-        $en[$key] = $request->input('en') ?: $key;
-        $bn[$key] = $request->input('bn');
-
-        file_put_contents($enPath, json_encode($en, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
-        file_put_contents($bnPath, json_encode($bn, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        $this->superAdminService->addLanguageKey($key, $request->input('bn'), $request->input('en'));
 
         return response()->json([
             'success' => true,

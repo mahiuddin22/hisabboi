@@ -102,6 +102,21 @@
             </div>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">{{ __('Expiry Date') }}</label>
+                <input type="date" name="expiry_date" value="{{ old('expiry_date') }}"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                @error('expiry_date') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-gray-700 mb-1">{{ __('Expiry Alert (Days Before)') }}</label>
+                <input type="number" min="1" max="365" name="expiry_alert_days" value="{{ old('expiry_alert_days', 30) }}"
+                       class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none">
+                @error('expiry_alert_days') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
         <div>
             <label class="block text-xs font-bold text-gray-700 mb-1">{{ __('Description / Note') ?? 'Description' }}</label>
             <textarea name="description" rows="2" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="{{ __('Description') }}...">{{ old('description') }}</textarea>

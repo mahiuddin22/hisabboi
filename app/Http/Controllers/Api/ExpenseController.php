@@ -4,60 +4,32 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
-use App\Models\ExpenseCategory;
+use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 
 class ExpenseController extends Controller
 {
+    public function __construct(private readonly ExpenseService $expenseService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!$request->user()->hasPermission('expenses.view')) {
             return response()->json(['success' => false, 'message' => 'দৈনন্দিন খরচের তালিকা দেখার অনুমতি আপনার নেই।'], 403);
         }
 
-        $query = Expense::with(['category', 'user']);
-
-        if ($request->filled('search')) {
-            $query->where('title', 'like', "%{$request->search}%");
-        }
-
-        if ($request->filled('date')) {
-            $query->where('date', $request->date);
-        }
-
-        if ($request->filled('from_date')) {
-            $query->whereDate('date', '>=', $request->from_date);
-        }
-
-        if ($request->filled('to_date')) {
-            $query->whereDate('date', '<=', $request->to_date);
-        }
-
-        if ($request->filled('category_id')) {
-            $query->where('expense_category_id', $request->category_id);
-        }
-
-        if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
-        }
-
-        if ($request->filled('min_amount')) {
-            $query->where('amount', '>=', (float) $request->min_amount);
-        }
-
-        if ($request->filled('max_amount')) {
-            $query->where('amount', '<=', (float) $request->max_amount);
-        }
-
-        $filteredTotal = (float) (clone $query)->sum('amount');
-        $expenses = $query->latest('date')->paginate($request->get('per_page', 20));
+        $result = $this->expenseService->list(
+            $request->only('search', 'date', 'from_date', 'to_date', 'category_id', 'payment_method', 'min_amount', 'max_amount'),
+            (int) $request->get('per_page', 20)
+        );
 
         return response()->json([
             'success' => true,
-            'data' => $expenses,
-            'today_expense' => (float) Expense::where('date', now()->format('Y-m-d'))->sum('amount'),
-            'month_expense' => (float) Expense::where('date', '>=', now()->startOfMonth()->format('Y-m-d'))->sum('amount'),
-            'filtered_total' => $filteredTotal,
+            'data' => $result['expenses'],
+            'today_expense' => $result['today_expense'],
+            'month_expense' => $result['month_expense'],
+            'filtered_total' => $result['filtered_total'],
         ]);
     }
 
@@ -74,15 +46,10 @@ class ExpenseController extends Controller
             'date' => 'nullable|date',
         ]);
 
-        $expense = Expense::create([
-            'expense_category_id' => $request->expense_category_id,
-            'user_id' => auth()->id(),
-            'title' => $request->title,
-            'amount' => $request->amount,
-            'date' => $request->date ?? now()->format('Y-m-d'),
-            'payment_method' => $request->payment_method ?? 'cash',
-            'note' => $request->note,
-        ]);
+        $expense = $this->expenseService->create(
+            $request->only('expense_category_id', 'title', 'amount', 'date', 'payment_method', 'note'),
+            $request->user()->id
+        );
 
         return response()->json([
             'success' => true,
@@ -109,7 +76,7 @@ class ExpenseController extends Controller
             return response()->json(['success' => false, 'message' => 'খরচ মুছে ফেলার অনুমতি আপনার নেই।'], 403);
         }
 
-        $expense->delete();
+        $this->expenseService->delete($expense);
 
         return response()->json([
             'success' => true,
@@ -125,7 +92,7 @@ class ExpenseController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => ExpenseCategory::all(),
+            'data' => $this->expenseService->categories(),
         ]);
     }
 
@@ -135,8 +102,8 @@ class ExpenseController extends Controller
             return response()->json(['success' => false, 'message' => 'খরচের নতুন খাত তৈরি করার অনুমতি আপনার নেই।'], 403);
         }
 
-        $request->validate(['name' => 'required|string|max:255']);
-        $category = ExpenseCategory::create(['name' => $request->name]);
+        $validated = $request->validate(['name' => 'required|string|max:255']);
+        $category = $this->expenseService->createCategory($validated['name']);
 
         return response()->json([
             'success' => true,

@@ -152,15 +152,16 @@ class GoogleAuthService
 
             $trialPlan = Plan::where('slug', 'trial')->first() ?? Plan::first();
             if ($trialPlan) {
+                $trialDays = max(1, (int) ($trialPlan->trial_days ?? 14));
                 Subscription::create([
                     'business_id' => $business->id,
                     'plan_id' => $trialPlan->id,
                     'billing_cycle' => 'trial',
                     'price' => 0,
                     'starts_at' => now(),
-                    'ends_at' => now()->addDays(14),
+                    'ends_at' => now()->addDays($trialDays),
                     'status' => 'active',
-                    'notes' => '১৪ দিনের বিনামূল্যে ট্রায়াল প্যাকেজ',
+                    'notes' => "{$trialDays} দিনের বিনামূল্যে ট্রায়াল প্যাকেজ",
                 ]);
             }
 

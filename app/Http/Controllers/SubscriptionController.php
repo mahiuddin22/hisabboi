@@ -2,20 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Plan;
-use App\Models\Subscription;
+use App\Services\SubscriptionService;
 use Illuminate\Http\Request;
 
 class SubscriptionController extends Controller
 {
+    public function __construct(private readonly SubscriptionService $subscriptionService)
+    {
+    }
+
     public function index()
     {
-        $business = auth()->user()->business;
-        $activeSubscription = $business->activeSubscription;
-        $subscriptions = $business->subscriptions()->with('plan')->latest()->get();
-        $plans = Plan::where('is_active', true)->where('slug', '!=', 'trial')->get();
+        $overview = $this->subscriptionService->getOverview(auth()->user()->business);
 
-        return view('subscriptions.index', compact('business', 'activeSubscription', 'subscriptions', 'plans'));
+        return view('subscriptions.index', [
+            'business' => $overview['business'],
+            'activeSubscription' => $overview['active_subscription'],
+            'subscriptions' => $overview['subscriptions'],
+            'plans' => $overview['plans'],
+        ]);
     }
 
     public function notice()
@@ -23,12 +28,11 @@ class SubscriptionController extends Controller
         $business = auth()->user()->business;
         $activeSubscription = $business->activeSubscription;
 
-        // যদি অলরেডি অ্যাক্টিভ থাকে তবে ড্যাশবোর্ডে পাঠিয়ে দিন
         if ($business->hasActiveSubscription()) {
             return redirect()->route('dashboard');
         }
 
-        $plans = Plan::where('is_active', true)->where('slug', '!=', 'trial')->get();
+        $plans = $this->subscriptionService->activePlans();
 
         return view('subscriptions.notice', compact('business', 'activeSubscription', 'plans'));
     }
@@ -44,30 +48,15 @@ class SubscriptionController extends Controller
             'transaction_id.required' => 'বিকাশ বা নগদ ট্রানজেকশন আইডি (TrxID) দিন।',
         ]);
 
-        $plan = Plan::findOrFail($request->plan_id);
-        $business = auth()->user()->business;
+        $subscription = $this->subscriptionService->purchase(
+            auth()->user()->business,
+            $request->only('plan_id', 'billing_cycle', 'payment_method', 'transaction_id'),
+            'ক্লায়েন্ট পোর্টাল থেকে রিনিউ করা হয়েছে'
+        );
 
-        $price = $request->billing_cycle === 'yearly' ? $plan->yearly_price : $plan->monthly_price;
-        $durationDays = $request->billing_cycle === 'yearly' ? 365 : 30;
-
-        // যদি এখনো আগের সাবস্ক্রিপশন মেয়াদ অবশিষ্ট থাকে তবে তার শেষ থেকে নতুন মেয়াদ যোগ হবে
-        $currentActive = $business->activeSubscription;
-        $startsAt = ($currentActive && $currentActive->ends_at->isFuture()) ? $currentActive->ends_at : now();
-        $endsAt = (clone $startsAt)->addDays($durationDays);
-
-        Subscription::create([
-            'business_id' => $business->id,
-            'plan_id' => $plan->id,
-            'billing_cycle' => $request->billing_cycle,
-            'price' => $price,
-            'starts_at' => $startsAt,
-            'ends_at' => $endsAt,
-            'status' => 'active', // SaaS লঞ্চের জন্য অটো অ্যাক্টিভ রাখা হয়েছে (প্রয়োজনে সুপার অ্যাডমিন পেন্ডিং করতে পারেন)
-            'payment_method' => $request->payment_method,
-            'transaction_id' => $request->transaction_id,
-            'notes' => 'ক্লায়েন্ট পোর্টাল থেকে রিনিউ করা হয়েছে',
-        ]);
-
-        return redirect()->route('dashboard')->with('success', "আপনার সাবস্ক্রিপশন সফলভাবে নবায়ন হয়েছে! মেয়াদ: {$endsAt->format('d M, Y')} পর্যন্ত।");
+        return redirect()->route('dashboard')->with(
+            'success',
+            "আপনার সাবস্ক্রিপশন সফলভাবে নবায়ন হয়েছে! মেয়াদ: {$subscription->ends_at->format('d M, Y')} পর্যন্ত।"
+        );
     }
 }

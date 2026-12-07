@@ -3,21 +3,17 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Business;
-use App\Models\Plan;
-use App\Models\StaffActivity;
-use App\Models\Subscription;
 use App\Models\User;
+use App\Services\AuthService;
 use App\Services\GoogleAuthService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 
 class AuthController extends Controller
 {
+    public function __construct(private readonly AuthService $authService)
+    {
+    }
+
     public function login(Request $request)
     {
         $request->validate([
@@ -33,13 +29,10 @@ class AuthController extends Controller
             'password.required' => 'পাসওয়ার্ড দেওয়া আবশ্যক।',
         ]);
 
-        $identifier = trim((string) ($request->input('login') ?? $request->input('email') ?? $request->input('phone')));
+        $identifier = (string) ($request->input('login') ?? $request->input('email') ?? $request->input('phone'));
+        $user = $this->authService->attemptCredentialsLogin($identifier, $request->password);
 
-        $user = filter_var($identifier, FILTER_VALIDATE_EMAIL)
-            ? User::where('email', $identifier)->first()
-            : User::where('phone', $identifier)->orWhere('email', $identifier)->first();
-
-        if (!$user || !$user->password || !Hash::check($request->password, $user->password)) {
+        if (!$user) {
             return response()->json([
                 'success' => false,
                 'message' => 'ইমেইল/মোবাইল নম্বর অথবা পাসওয়ার্ড সঠিক নয়।',
@@ -103,17 +96,7 @@ class AuthController extends Controller
             ], 403);
         }
 
-        // লগইন এক্টিভিটি রেকর্ড (superadmin ছাড়া)
-        if (!$user->isSuperAdmin() && $user->business_id) {
-            StaffActivity::create([
-                'user_id' => $user->id,
-                'business_id' => $user->business_id,
-                'logged_in_at' => now(),
-                'last_seen_at' => now(),
-                'ip_address' => $request->ip(),
-                'user_agent' => $request->userAgent(),
-            ]);
-        }
+        $this->authService->recordLoginActivity($user, $request->ip(), $request->userAgent());
 
         $deviceName = $request->device_name ?? 'API Client';
         $token = $user->createToken($deviceName)->plainTextToken;
@@ -172,53 +155,20 @@ class AuthController extends Controller
             'password.confirmed' => 'পাসওয়ার্ড নিশ্চিতকরণ মিলছে না।',
         ]);
 
-        $result = DB::transaction(function () use ($request) {
-            $business = Business::create([
-                'name' => $request->shop_name,
-                'slug' => Str::slug($request->shop_name) . '-' . rand(100, 999),
-                'phone' => $request->phone,
-                'email' => $request->email,
-                'address' => $request->address ?? 'বাংলাদেশ',
-                'currency' => '৳',
-                'invoice_footer' => 'আমাদের সাথে কেনাকাটা করার জন্য ধন্যবাদ!',
-                'is_active' => true,
-            ]);
-
-            $trialPlan = Plan::where('slug', 'trial')->first() ?? Plan::first();
-            if ($trialPlan) {
-                Subscription::create([
-                    'business_id' => $business->id,
-                    'plan_id' => $trialPlan->id,
-                    'billing_cycle' => 'trial',
-                    'price' => 0,
-                    'starts_at' => now(),
-                    'ends_at' => now()->addDays(14),
-                    'status' => 'active',
-                    'notes' => '১৪ দিনের বিনামূল্যে ট্রায়াল প্যাকেজ',
-                ]);
-            }
-
-            $user = User::create([
-                'business_id' => $business->id,
-                'name' => $request->name,
-                'email' => $request->email,
-                'phone' => $request->phone,
-                'password' => Hash::make($request->password),
-                'role' => 'owner',
-                'is_active' => true,
-            ]);
-
-            return compact('business', 'user');
-        });
+        $result = $this->authService->registerBusinessOwner(
+            $request->only('shop_name', 'name', 'phone', 'email', 'password', 'address')
+        );
 
         $deviceName = $request->device_name ?? 'API Client';
         $token = $result['user']->createToken($deviceName)->plainTextToken;
+        $trialDays = $result['trial_days'] ?? 14;
 
         return response()->json([
             'success' => true,
-            'message' => 'অভিনন্দন! আপনার দোকান অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে এবং ১৪ দিনের ফ্রি ট্রায়াল শুরু হয়েছে।',
+            'message' => "অভিনন্দন! আপনার দোকান অ্যাকাউন্ট সফলভাবে তৈরি হয়েছে এবং {$trialDays} দিনের ফ্রি ট্রায়াল শুরু হয়েছে।",
             'token' => $token,
             'has_pro_plan' => false,
+            'trial_days' => $trialDays,
             'user' => $result['user'],
             'business' => $result['business'],
         ], 201);
@@ -230,43 +180,18 @@ class AuthController extends Controller
             'email' => 'required|email',
         ]);
 
-        $user = User::where('email', $request->email)->first();
-        if (!$user) {
+        $reset = $this->authService->sendPasswordResetLink($request->email);
+        if (!$reset) {
             return response()->json([
                 'success' => false,
                 'message' => 'এই ইমেইল ঠিকানায় কোনো অ্যাকাউন্ট খুঁজে পাওয়া যায়নি।',
             ], 404);
         }
 
-        $rawToken = Str::random(64);
-        DB::table('password_reset_tokens')->where('email', $user->email)->delete();
-        DB::table('password_reset_tokens')->insert([
-            'email' => $user->email,
-            'token' => Hash::make($rawToken),
-            'created_at' => now(),
-        ]);
-
-        $resetUrl = route('password.reset', [
-            'token' => $rawToken,
-            'email' => $user->email,
-        ]);
-
-        try {
-            Mail::send('emails.password-reset', [
-                'user' => $user,
-                'resetUrl' => $resetUrl,
-            ], function ($message) use ($user) {
-                $message->to($user->email, $user->name)
-                    ->subject('পাসওয়ার্ড রিসেট লিংক - HisabBoi (হিসাববই)');
-            });
-        } catch (\Throwable $e) {
-            Log::warning('API password reset mail failed: ' . $e->getMessage());
-        }
-
         return response()->json([
             'success' => true,
             'message' => 'আপনার ইমেইলে পাসওয়ার্ড রিসেট লিংক পাঠানো হয়েছে।',
-            'reset_token' => app()->environment('local') ? $rawToken : null,
+            'reset_token' => app()->environment('local') ? $reset['raw_token'] : null,
         ]);
     }
 
@@ -278,40 +203,14 @@ class AuthController extends Controller
             'password' => 'required|min:6|confirmed',
         ]);
 
-        $record = DB::table('password_reset_tokens')->where('email', $request->email)->first();
-
-        if (!$record) {
+        try {
+            $this->authService->resetPassword($request->email, $request->token, $request->password);
+        } catch (\RuntimeException $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'পাসওয়ার্ড রিসেটের অনুরোধটি খুঁজে পাওয়া যায়নি অথবা ইতোমধ্যে ব্যবহৃত হয়েছে।',
-            ], 422);
+                'message' => $e->getMessage(),
+            ], $e->getCode() ?: 422);
         }
-
-        if (now()->diffInMinutes($record->created_at) > 60) {
-            DB::table('password_reset_tokens')->where('email', $request->email)->delete();
-            return response()->json([
-                'success' => false,
-                'message' => 'রিসেট টোকেনের মেয়াদ শেষ হয়ে গেছে। দয়া করে পুনরায় চেষ্টা করুন।',
-            ], 422);
-        }
-
-        if (!Hash::check($request->token, $record->token)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'অবৈধ বা অকার্যকর পাসওয়ার্ড রিসেট টোকেন।',
-            ], 422);
-        }
-
-        $user = User::where('email', $request->email)->first();
-        if (!$user) {
-            return response()->json([
-                'success' => false,
-                'message' => 'কোনো ব্যবহারকারী খুঁজে পাওয়া যায়নি।',
-            ], 404);
-        }
-
-        $user->update(['password' => Hash::make($request->password)]);
-        DB::table('password_reset_tokens')->where('email', $request->email)->delete();
 
         return response()->json([
             'success' => true,
@@ -341,21 +240,7 @@ class AuthController extends Controller
     public function logout(Request $request)
     {
         $user = $request->user();
-
-        if ($user && !$user->isSuperAdmin() && $user->business_id) {
-            $activity = StaffActivity::where('user_id', $user->id)
-                ->whereNull('logged_out_at')
-                ->latest('logged_in_at')
-                ->first();
-
-            if ($activity) {
-                $activity->update([
-                    'logged_out_at' => now(),
-                    'last_seen_at' => now(),
-                ]);
-            }
-        }
-
+        $this->authService->recordLogoutActivity($user);
         $user->currentAccessToken()?->delete();
 
         return response()->json([

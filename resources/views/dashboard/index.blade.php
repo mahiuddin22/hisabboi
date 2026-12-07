@@ -200,6 +200,46 @@
         </div>
     @endif
 
+    <!-- মেয়াদোত্তীর্ণ ও মেয়াদ শেষের কাছাকাছি পণ্যের সতর্কতা -->
+    @if(($expiringAlertCount ?? 0) > 0)
+        <div class="bg-white rounded-2xl border border-amber-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+                <div class="flex items-center gap-2 text-amber-700">
+                    <i class="fa-solid fa-hourglass-half text-lg animate-pulse"></i>
+                    <h3 class="font-bold text-sm">
+                        {{ __('Expiry Warning! (:count items expiring soon or expired)', ['count' => $expiringAlertCount]) }}
+                    </h3>
+                </div>
+                <a href="{{ route('products.index', ['expiry_status' => 'expiring_or_expired']) }}" class="text-xs font-bold text-amber-700 hover:underline">
+                    {{ __('View All') }} &rarr;
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                @foreach($expiringProducts as $ep)
+                    <div class="p-3 {{ $ep->isExpired() ? 'bg-rose-50/70 border-rose-200' : 'bg-amber-50/70 border-amber-100' }} border rounded-xl flex items-center justify-between text-xs">
+                        <div>
+                            <p class="font-bold text-slate-800">{{ $ep->name }}</p>
+                            <p class="text-slate-400 font-mono text-[11px]">{{ $ep->barcode }}</p>
+                        </div>
+                        <div class="text-right">
+                            @if($ep->isExpired())
+                                <span class="inline-block px-2 py-0.5 bg-rose-600 text-white font-bold rounded-lg text-[11px]">
+                                    {{ __('Expired') }}
+                                </span>
+                            @else
+                                <span class="inline-block px-2 py-0.5 bg-amber-600 text-white font-bold rounded-lg text-[11px]">
+                                    {{ $ep->days_to_expiry }} {{ __('Days Left') }}
+                                </span>
+                            @endif
+                            <p class="text-[10px] text-slate-500 mt-0.5">{{ __('Expiry Date') }}: {{ $ep->expiry_date->format('d M, Y') }}</p>
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <!-- লাভ-ক্ষতি ও সাম্প্রতিক বিক্রয় -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         

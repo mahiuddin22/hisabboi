@@ -2,20 +2,23 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Brand;
 use App\Models\Category;
+use App\Services\CategoryService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 class CategoryController extends Controller
 {
+    public function __construct(private readonly CategoryService $categoryService)
+    {
+    }
+
     public function index()
     {
         if (!auth()->user()->hasPermission('categories.view')) {
             abort(403, 'ক্যাটাগরি তালিকা দেখার অনুমতি আপনার নেই।');
         }
 
-        $categories = Category::withCount('products')->latest()->get();
+        $categories = $this->categoryService->list();
         return view('categories.index', compact('categories'));
     }
 
@@ -26,12 +29,7 @@ class CategoryController extends Controller
         }
 
         $request->validate(['name' => 'required|string|max:255']);
-
-        Category::create([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
-            'description' => $request->description,
-        ]);
+        $this->categoryService->create($request->only('name', 'description'));
 
         return back()->with('success', 'ক্যাটাগরি সফলভাবে তৈরি হয়েছে।');
     }
@@ -43,11 +41,7 @@ class CategoryController extends Controller
         }
 
         $request->validate(['name' => 'required|string|max:255']);
-        $category->update([
-            'name' => $request->name,
-            'slug' => Str::slug($request->name),
-            'description' => $request->description,
-        ]);
+        $this->categoryService->update($category, $request->only('name', 'description'));
 
         return back()->with('success', 'ক্যাটাগরি আপডেট করা হয়েছে।');
     }
@@ -58,7 +52,7 @@ class CategoryController extends Controller
             abort(403, 'ক্যাটাগরি মুছে ফেলার অনুমতি আপনার নেই।');
         }
 
-        $category->delete();
+        $this->categoryService->delete($category);
         return back()->with('success', 'ক্যাটাগরি মুছে ফেলা হয়েছে।');
     }
 }

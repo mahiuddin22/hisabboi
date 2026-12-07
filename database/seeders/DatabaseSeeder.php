@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             'product_limit' => 50,
             'user_limit' => 1,
             'invoice_limit_monthly' => 200,
+            'trial_days' => 14,
             'features' => ['পণ্য ব্যবস্থাপনা', 'পিওএস ও প্রিন্ট', 'দৈনন্দিন আয়-ব্যয়'],
             'is_active' => true,
         ]);
@@ -52,6 +53,7 @@ class DatabaseSeeder extends Seeder
             'product_limit' => 300,
             'user_limit' => 2,
             'invoice_limit_monthly' => 1000,
+            'trial_days' => 0,
             'features' => ['৩০০টি পণ্য লিমিট', 'পিওএস ও থার্মাল রসিদ', 'বাকি খাতা', 'আয়-ব্যয় হিসাব', '২ জন ইউজার'],
             'is_active' => true,
         ]);
@@ -65,6 +67,7 @@ class DatabaseSeeder extends Seeder
             'product_limit' => -1,
             'user_limit' => 5,
             'invoice_limit_monthly' => -1,
+            'trial_days' => 0,
             'features' => ['আনলিমিটেড পণ্য', 'আনলিমিটেড ইনভয়েস', 'বাকি খাতা ও SMS তাগাদা', 'হালখাতা ও ইভেন্ট ম্যানেজমেন্ট', 'মহাজন ও ক্রয় চালান', 'লাভ-ক্ষতি বিস্তারিত রিপোর্ট', '৫ জন স্টাফ'],
             'is_active' => true,
         ]);
@@ -365,6 +368,8 @@ class DatabaseSeeder extends Seeder
                 'selling_price' => 28.00,
                 'stock_quantity' => 3.00, // লো স্টক
                 'alert_quantity' => 10.00,
+                'expiry_date' => now()->addDays(10)->toDateString(),
+                'expiry_alert_days' => 30,
                 'unit' => 'প্যাকেট',
             ],
             [
@@ -377,6 +382,8 @@ class DatabaseSeeder extends Seeder
                 'selling_price' => 20.00,
                 'stock_quantity' => 100.00,
                 'alert_quantity' => 20.00,
+                'expiry_date' => now()->addDays(120)->toDateString(),
+                'expiry_alert_days' => 30,
                 'unit' => 'পিস',
             ],
         ];

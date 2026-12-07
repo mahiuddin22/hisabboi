@@ -3,29 +3,24 @@
 namespace App\Http\Controllers;
 
 use App\Models\Supplier;
+use App\Services\SupplierService;
 use Illuminate\Http\Request;
 
 class SupplierController extends Controller
 {
+    public function __construct(private readonly SupplierService $supplierService)
+    {
+    }
+
     public function index(Request $request)
     {
         if (!auth()->user()->hasPermission('suppliers.view')) {
             abort(403, 'মহাজন তালিকা দেখার অনুমতি আপনার নেই।');
         }
 
-        $query = Supplier::query();
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('company_name', 'like', "%{$search}%")
-                  ->orWhere('phone', 'like', "%{$search}%");
-            });
-        }
-
-        $suppliers = $query->latest()->paginate(15)->withQueryString();
-        $totalPayable = Supplier::sum('total_payable');
+        $result = $this->supplierService->list($request->input('search'), 15, true);
+        $suppliers = $result['suppliers'];
+        $totalPayable = $result['total_payable'];
 
         return view('suppliers.index', compact('suppliers', 'totalPayable'));
     }
@@ -43,14 +38,9 @@ class SupplierController extends Controller
             'opening_balance' => 'nullable|numeric|min:0',
         ]);
 
-        Supplier::create([
-            'name' => $request->name,
-            'company_name' => $request->company_name,
-            'phone' => $request->phone,
-            'email' => $request->email,
-            'address' => $request->address,
-            'total_payable' => $request->opening_balance ?? 0,
-        ]);
+        $this->supplierService->create(
+            $request->only('name', 'company_name', 'phone', 'email', 'address', 'opening_balance')
+        );
 
         return back()->with('success', 'মহাজন/সাপ্লায়ার সফলভাবে যুক্ত হয়েছে।');
     }
@@ -65,7 +55,10 @@ class SupplierController extends Controller
             'name' => 'required|string|max:255',
         ]);
 
-        $supplier->update($request->only('name', 'company_name', 'phone', 'email', 'address'));
+        $this->supplierService->update(
+            $supplier,
+            $request->only('name', 'company_name', 'phone', 'email', 'address')
+        );
 
         return back()->with('success', 'সাপ্লায়ার তথ্য আপডেট করা হয়েছে।');
     }
@@ -76,7 +69,7 @@ class SupplierController extends Controller
             abort(403, 'মহাজন মুছে ফেলার অনুমতি আপনার নেই।');
         }
 
-        $supplier->delete();
+        $this->supplierService->delete($supplier);
         return back()->with('success', 'সাপ্লায়ার মুছে ফেলা হয়েছে।');
     }
 }

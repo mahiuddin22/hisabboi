@@ -698,5 +698,16 @@
     "Current Total Remaining Due": "Current Total Remaining Due",
     "Email or Phone": "Email or Phone",
     "Continue with Google": "Continue with Google",
-    "OR": "OR"
+    "OR": "OR",
+    "Expiry Date": "Expiry Date",
+    "Expiry Alert (Days Before)": "Expiry Alert (Days Before)",
+    "All Expiry Status": "All Expiry Status",
+    "Expiring / Expired": "Expiring / Expired",
+    "Expiring Soon": "Expiring Soon",
+    "Expired": "Expired",
+    "Expiry: Soonest First": "Expiry: Soonest First",
+    "Days Left": "Days Left",
+    "Expiry Warning! (:count items expiring soon or expired)": "Expiry Warning! (:count items expiring soon or expired)",
+    "Trial Limit (Days)": "Trial Limit (Days)",
+    "Days": "Days"
 }
