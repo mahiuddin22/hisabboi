@@ -33,11 +33,16 @@ class StaffController extends Controller
     public function roles(Request $request)
     {
         $rolesData = $this->staffService->rolesData();
+        $staffUsers = User::where('business_id', auth()->user()->business_id)
+            ->whereNotIn('role', ['superadmin', 'owner'])
+            ->latest()
+            ->get();
 
         return view('staff.roles', [
             'availableRoles' => $rolesData['available_roles'],
             'availablePermissions' => $rolesData['available_permissions'],
             'permissionsGrouped' => $rolesData['permissions_grouped'],
+            'staffUsers' => $staffUsers,
         ]);
     }
 

@@ -79,20 +79,19 @@ class User extends Authenticatable
     public function getRoleDisplayNameAttribute(): string
     {
         if ($this->isSuperAdmin()) {
-            return 'সুপার অ্যাডমিন';
+            return __('Super Admin');
+        }
+
+        if (in_array($this->role, ['owner', 'manager', 'cashier'])) {
+            return __(ucfirst($this->role));
         }
 
         $custom = $this->customRole;
         if ($custom) {
-            return $custom->name;
+            return __($custom->name);
         }
 
-        return match ($this->role) {
-            'owner' => 'মালিক',
-            'manager' => 'ম্যানেজার',
-            'cashier' => 'ক্যাশিয়ার',
-            default => ucfirst($this->role),
-        };
+        return ucfirst($this->role);
     }
 
     public function hasPermission(string $permission): bool

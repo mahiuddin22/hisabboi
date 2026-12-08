@@ -26,11 +26,17 @@ class StaffController extends Controller
         ]);
     }
 
-    public function roles()
+    public function roles(Request $request)
     {
+        $data = $this->staffService->rolesData();
+        $data['users'] = User::where('business_id', $request->user()->business_id)
+            ->whereNotIn('role', ['superadmin', 'owner'])
+            ->latest()
+            ->get();
+
         return response()->json([
             'success' => true,
-            'data' => $this->staffService->rolesData(),
+            'data' => $data,
         ]);
     }
 
