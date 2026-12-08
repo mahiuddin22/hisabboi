@@ -109,7 +109,7 @@
                                 </span>
                                 @if(!is_null($user->permissions) && !$user->isOwner())
                                     <span class="block mt-1 text-[10px] font-bold text-purple-700">
-                                        <i class="fa-solid fa-user-gear mr-0.5"></i>কাস্টম পারমিশন ({{ count($user->permissions) }})
+                                        <i class="fa-solid fa-user-gear mr-0.5"></i>{{ __('Custom Permission') }} ({{ count($user->permissions) }})
                                     </span>
                                 @endif
                             </td>
@@ -134,7 +134,7 @@
                                                     'permissions' => $user->getEffectivePermissions()
                                                 ]) }})"
                                                 class="p-1.5 text-purple-600 hover:text-purple-700 hover:bg-purple-50 rounded-lg transition-colors" 
-                                                title="এই কর্মচারীর পারমিশন কাস্টমাইজ করুন">
+                                                title="{{ __('Customize permissions for this staff') }}">
                                             <i class="fa-solid fa-key"></i>
                                         </button>
 
@@ -230,15 +230,15 @@
                     <label class="block font-bold text-slate-700 mb-1">{{ __('Role') }} *</label>
                     <select name="role" x-model="selectedAddRole" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs outline-none bg-white font-medium">
                         @foreach($availableRoles ?? [] as $r)
-                            <option value="{{ $r->slug }}">{{ $r->name }}</option>
+                            <option value="{{ $r->slug }}">{{ in_array($r->slug, ['owner', 'manager', 'cashier']) ? __(ucfirst($r->slug)) : __($r->name) }}</option>
                         @endforeach
                     </select>
                     <template x-if="rolesData[selectedAddRole]">
                         <div class="mt-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] space-y-1">
-                            <p class="text-slate-600 font-medium" x-text="rolesData[selectedAddRole].description || 'এই রোলের নিজস্ব পারমিশন প্রযোজ্য হবে।'"></p>
+                            <p class="text-slate-600 font-medium" x-text="rolesData[selectedAddRole].description || @json(__('Default permissions of this role will apply.'))"></p>
                             <div class="flex items-center gap-1.5 text-emerald-700 font-bold">
                                 <i class="fa-solid fa-shield-halved text-[10px]"></i>
-                                <span x-text="(rolesData[selectedAddRole].permissions ? rolesData[selectedAddRole].permissions.length : 0) + ' টি কাজের অনুমতি নির্ধারিত'"></span>
+                                <span x-text="(rolesData[selectedAddRole].permissions ? rolesData[selectedAddRole].permissions.length : 0) + ' ' + @json(__('permissions assigned'))"></span>
                             </div>
                         </div>
                     </template>
@@ -303,22 +303,22 @@
                     <label class="block font-bold text-slate-700 mb-1">{{ __('Role') }} *</label>
                     <select name="role" x-model="editUser.role" required class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs outline-none bg-white font-medium">
                         @foreach($availableRoles ?? [] as $r)
-                            <option value="{{ $r->slug }}">{{ $r->name }}</option>
+                            <option value="{{ $r->slug }}">{{ in_array($r->slug, ['owner', 'manager', 'cashier']) ? __(ucfirst($r->slug)) : __($r->name) }}</option>
                         @endforeach
                     </select>
                     <template x-if="rolesData[editUser.role]">
                         <div class="mt-2 p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] space-y-1">
-                            <p class="text-slate-600 font-medium" x-text="rolesData[editUser.role].description || 'এই রোলের নিজস্ব পারমিশন প্রযোজ্য হবে।'"></p>
+                            <p class="text-slate-600 font-medium" x-text="rolesData[editUser.role].description || @json(__('Default permissions of this role will apply.'))"></p>
                             <div class="flex items-center gap-1.5 text-blue-700 font-bold">
                                 <i class="fa-solid fa-shield-halved text-[10px]"></i>
-                                <span x-text="(rolesData[editUser.role].permissions ? rolesData[editUser.role].permissions.length : 0) + ' টি কাজের অনুমতি নির্ধারিত'"></span>
+                                <span x-text="(rolesData[editUser.role].permissions ? rolesData[editUser.role].permissions.length : 0) + ' ' + @json(__('permissions assigned'))"></span>
                             </div>
                         </div>
                     </template>
                 </div>
                 <div>
                     <label class="block font-bold text-slate-700 mb-1">{{ __('New Password (leave blank to keep current)') }}</label>
-                    <input type="password" name="password" placeholder="নতুন পাসওয়ার্ড দিতে চাইলে লিখুন..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="password" name="password" placeholder="{{ __('Enter new password if you want to change...') }}" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <div class="flex items-center gap-2 pt-2">
                     <button type="button" @click="editModal = false" class="w-1/3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-xs">
@@ -355,11 +355,11 @@
                     </div>
                     <div>
                         <h3 class="font-bold text-slate-800 text-base">
-                            <span>কর্মচারীর পারমিশন পরিবর্তন: </span>
+                            <span>{{ __('Change Staff Permissions') }}: </span>
                             <span class="text-purple-600 font-extrabold" x-text="userPermData.name"></span>
                         </h3>
                         <p class="text-xs text-slate-500">
-                            মূল পদবি: <strong class="text-slate-700 font-bold" x-text="userPermData.role_name"></strong> | এই কর্মচারীর জন্য তৈরি, এডিট, ডিলিট ইত্যাদি পারমিশন ইচ্ছামতো পরিবর্তন করুন
+                            {{ __('Primary Role') }}: <strong class="text-slate-700 font-bold" x-text="userPermData.role_name"></strong> | {{ __('Customize View, Create, Edit, Delete permissions as needed for this staff member') }}
                         </p>
                     </div>
                 </div>
@@ -378,17 +378,17 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div class="flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-purple-600 animate-pulse"></span>
-                            <span class="font-bold text-slate-800 text-xs">{{ __('Custom Permissions') ?? 'কাস্টম পারমিশন' }}</span>
+                            <span class="font-bold text-slate-800 text-xs">{{ __('Custom Permissions') }}</span>
                             <span class="px-2.5 py-0.5 rounded-full bg-purple-100 text-purple-800 font-extrabold text-[10px]">
-                                কাস্টমাইজড সক্রিয়
+                                {{ __('Customized Active') }}
                             </span>
                         </div>
                         <label class="flex items-center gap-2 cursor-pointer font-bold text-slate-600 hover:text-slate-900 text-xs">
                             <input type="checkbox" name="use_role_default" value="1" x-model="userPermData.use_role_default" @change="if(userPermData.use_role_default) resetToRoleDefault()" class="rounded text-purple-600 focus:ring-purple-500">
-                            <span>{{ __('Use role default permissions for this staff') ?? 'এই কর্মচারীর জন্য পদবির ডিফল্ট পারমিশন ব্যবহার করুন' }}</span>
+                            <span>{{ __('Use role default permissions for this staff') }}</span>
                         </label>
                     </div>
-                    <p class="text-[11px] text-slate-500 mt-1 pl-4">নিচের চেকবক্সগুলো থেকে ইচ্ছামতো যেকোনো অ্যাকশন (তৈরি, এডিট, ডিলিট, দেখা) সক্রিয় বা নিষ্ক্রিয় করে পারমিশন সংরক্ষণ করুন।</p>
+                    <p class="text-[11px] text-slate-500 mt-1 pl-4">{{ __('Enable or disable any actions (View, Create, Edit, Delete) from the checkboxes below and save permissions.') }}</p>
                 </div>
 
                 <!-- পারমিশন চেকবক্স প্যানেল -->
@@ -396,17 +396,17 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-2">
                         <span class="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                             <i class="fa-solid fa-sliders text-emerald-600"></i>
-                            অনুমোদন তালিকা (View, Create, Edit, Delete):
+                            {{ __('Permission List (View, Create, Edit, Delete)') }}:
                         </span>
                         <div class="flex items-center gap-2">
                             <button type="button" @click="resetToRoleDefault()" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-colors">
-                                <i class="fa-solid fa-rotate-left mr-1"></i>রোলের ডিফল্টে রিসেট
+                                <i class="fa-solid fa-rotate-left mr-1"></i>{{ __('Reset to Role Default') }}
                             </button>
                             <button type="button" @click="selectAllUserPerms()" class="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-lg text-[10px] font-bold transition-colors">
-                                <i class="fa-solid fa-check-double mr-1"></i>সব সিলেক্ট
+                                <i class="fa-solid fa-check-double mr-1"></i>{{ __('Select All') }}
                             </button>
                             <button type="button" @click="clearAllUserPerms()" class="px-2.5 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[10px] font-bold transition-colors">
-                                <i class="fa-solid fa-xmark mr-1"></i>সব মুছুন
+                                <i class="fa-solid fa-xmark mr-1"></i>{{ __('Clear All') }}
                             </button>
                         </div>
                     </div>
@@ -457,7 +457,7 @@
                     </button>
                     <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold shadow-md transition-all flex items-center gap-2">
                         <i class="fa-solid fa-check"></i>
-                        <span>পারমিশন সংরক্ষণ করুন</span>
+                        <span>{{ __('Save Permissions') }}</span>
                     </button>
                 </div>
             </form>
@@ -489,9 +489,9 @@ function staffManager() {
         }
         return [$r->slug => [
             'id' => $r->id,
-            'name' => $r->name,
+            'name' => in_array($r->slug, ['owner', 'manager', 'cashier']) ? __(ucfirst($r->slug)) : __($r->name),
             'slug' => $r->slug,
-            'description' => $r->description,
+            'description' => $r->description ? __($r->description) : null,
             'permissions' => array_values(array_unique($pList)),
         ]];
     })) !!};

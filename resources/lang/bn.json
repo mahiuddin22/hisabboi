@@ -799,5 +799,20 @@
     "Use Role Default": "রোলের ডিফল্ট পারমিশন ব্যবহার করুন (Use Role Default)",
     "Save User Permissions": "ইউজারের পারমিশন সেভ করুন",
     "Changes will take effect immediately for this selected staff member only after saving.": "সেভ করার পর শুধুমাত্র নির্বাচিত এই কর্মচারীর ক্ষেত্রেই পারমিশন পরিবর্তনটি অবিলম্বে কার্যকর হবে।",
-    "Full Access": "পূর্ণ নিয়ন্ত্রণ"
+    "Full Access": "পূর্ণ নিয়ন্ত্রণ",
+    "Custom Permission": "কাস্টম পারমিশন",
+    "Customize permissions for this staff": "এই কর্মচারীর পারমিশন কাস্টমাইজ করুন",
+    "Default permissions of this role will apply.": "এই রোলের নিজস্ব পারমিশন প্রযোজ্য হবে।",
+    "permissions assigned": "টি কাজের অনুমতি নির্ধারিত",
+    "Enter new password if you want to change...": "নতুন পাসওয়ার্ড দিতে চাইলে লিখুন...",
+    "Change Staff Permissions": "কর্মচারীর পারমিশন পরিবর্তন",
+    "Primary Role": "মূল পদবি",
+    "Customize View, Create, Edit, Delete permissions as needed for this staff member": "এই কর্মচারীর জন্য তৈরি, এডিট, ডিলিট ইত্যাদি পারমিশন ইচ্ছামতো পরিবর্তন করুন",
+    "Custom Permissions": "কাস্টম পারমিশন",
+    "Customized Active": "কাস্টমাইজড সক্রিয়",
+    "Use role default permissions for this staff": "এই কর্মচারীর জন্য পদবির ডিফল্ট পারমিশন ব্যবহার করুন",
+    "Enable or disable any actions (View, Create, Edit, Delete) from the checkboxes below and save permissions.": "নিচের চেকবক্সগুলো থেকে ইচ্ছামতো যেকোনো অ্যাকশন (তৈরি, এডিট, ডিলিট, দেখা) সক্রিয় বা নিষ্ক্রিয় করে পারমিশন সংরক্ষণ করুন।",
+    "Permission List (View, Create, Edit, Delete)": "অনুমোদন তালিকা (View, Create, Edit, Delete)",
+    "Reset to Role Default": "রোলের ডিফল্টে রিসেট",
+    "Save Permissions": "পারমিশন সংরক্ষণ করুন"
 }

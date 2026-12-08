@@ -777,5 +777,20 @@
     "Use Role Default": "Use Role Default",
     "Save User Permissions": "Save User Permissions",
     "Changes will take effect immediately for this selected staff member only after saving.": "Changes will take effect immediately for this selected staff member only after saving.",
-    "Full Access": "Full Access"
+    "Full Access": "Full Access",
+    "Custom Permission": "Custom Permission",
+    "Customize permissions for this staff": "Customize permissions for this staff",
+    "Default permissions of this role will apply.": "Default permissions of this role will apply.",
+    "permissions assigned": "permissions assigned",
+    "Enter new password if you want to change...": "Enter new password if you want to change...",
+    "Change Staff Permissions": "Change Staff Permissions",
+    "Primary Role": "Primary Role",
+    "Customize View, Create, Edit, Delete permissions as needed for this staff member": "Customize View, Create, Edit, Delete permissions as needed for this staff member",
+    "Custom Permissions": "Custom Permissions",
+    "Customized Active": "Customized Active",
+    "Use role default permissions for this staff": "Use role default permissions for this staff",
+    "Enable or disable any actions (View, Create, Edit, Delete) from the checkboxes below and save permissions.": "Enable or disable any actions (View, Create, Edit, Delete) from the checkboxes below and save permissions.",
+    "Permission List (View, Create, Edit, Delete)": "Permission List (View, Create, Edit, Delete)",
+    "Reset to Role Default": "Reset to Role Default",
+    "Save Permissions": "Save Permissions"
 }
